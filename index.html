@@ -217,6 +217,10 @@ textarea{border:0;border-radius:14px;background:var(--card);box-shadow:var(--sh)
 .wk{border-radius:14px;padding:12px;background:var(--card);display:grid;gap:4px;align-content:end;min-height:118px;box-shadow:var(--sh)}
 .wk i{display:block;background:linear-gradient(var(--g1),var(--g2));border-radius:6px}
 .wk.on{outline:2.5px solid var(--brand)}
+button.wk{border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;position:relative}
+.wk em{position:absolute;top:8px;left:10px;font-style:normal;font-size:11px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.04em}
+.lgd{font-size:12px;font-weight:600;color:var(--acc);margin-left:6px}
+.days td:last-child{white-space:nowrap}
 .wk b{font-size:15px;font-weight:600}.wk span{font-size:12px;color:var(--mut)}
 .rules{display:grid;gap:10px;padding:0;margin:0;list-style:none}
 .rules li{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
@@ -284,7 +288,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261218.231636';
+const APP_VERSION='20261218.231754';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -749,13 +753,15 @@ function renderTime(){const all=[...sessList()].reverse().filter(s=>durMin(s)).m
  drawChart($('tchart'),pts,v=>Math.round(v)+' min',null,38)}
 
 /* ---------- plan ---------- */
-function weekTable(){const mon=pd(monday(today())),keep=cur;let out='';
- ['mon','tue','wed','thu','fri'].forEach((k,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const date=ymd(d);cur=SESS[date+'_'+k]||build(date,k);
-  const rows=cur.items.map(it=>{const e=X[it.ex],{s,r}=scheme(it.k,it.ex,cur.wk,cur.light),m=modeOf(it.ex);if(cur.light&&(it.k==='C'||it.k==='S'))return'';const sg=e.m!=='bw'?suggest(it):null;
+function weekTable(off=0){const mon=pd(monday(today())),keep=cur;mon.setDate(mon.getDate()+7*off);let out='';
+ ['mon','tue','wed','thu','fri'].forEach((k,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const date=ymd(d);cur=SESS[date+'_'+k]||build(date,k);const lg=cur.items.some(it=>doneSets(it).length);
+  const rows=cur.items.map(it=>{const e=X[it.ex],{s,r}=scheme(it.k,it.ex,cur.wk,cur.light),m=modeOf(it.ex);if(cur.light&&(it.k==='C'||it.k==='S'))return'';const ds=doneSets(it).filter(y=>y.w!=null),sg=e.m==='bw'?null:ds.length?{w:Math.max(...ds.map(y=>y.w))}:suggest(it);
    return `<tr><td>${esc(e.n)}</td><td>${s}×${r}${e.u?' '+repLbl(it.ex):''}${e.ps?'/side':''}</td><td>${sg?num(fromT(sg.w,it.ex))+(m==='total'?' lb':m==='side'?' lb each':' lb/side'):'Body'}</td></tr>`}).join('');
-  out+=`<div class="ex"><h4>${DAYS[k].s} · ${esc(DAYS[k].t)}</h4><div class="scroll"><table><thead><tr><th>Exercise</th><th>Sets</th><th>Weight</th></tr></thead><tbody>${rows}</tbody></table></div></div>`});
+  out+=`<div class="ex"><h4>${DAYS[k].s} · ${esc(DAYS[k].t)}${lg?' <span class="lgd">Logged</span>':''}</h4><div class="scroll"><table><thead><tr><th>Exercise</th><th>Sets</th><th>Weight</th></tr></thead><tbody>${rows}</tbody></table></div></div>`});
  cur=keep;return out}
-function renderPlan(){const w=weekIdx(today()),wk=((w%4)+4)%4,blk=Math.floor(w/4)+1;
+let planSel=null;
+function renderPlan(){const w=weekIdx(today()),wk=((w%4)+4)%4,blk=Math.floor(w/4)+1;if(planSel==null)planSel=wk;const off=planSel-wk;
+ const fmt=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'}),m0=pd(monday(today()));m0.setDate(m0.getDate()+7*off);const m4=new Date(m0);m4.setDate(m4.getDate()+4);
  const rules=[
  ['4-week blocks','Week 1 Base 3×8, week 2 Build 4×6, week 3 Strength 4×4, week 4 Deload 2×8 at about 80%. Loads climb while reps drop; the deload lets tendons and joints catch up so you play fresh.'],
  ['Main lifts stay for a block, then rotate','The A lifts keep the same variation for all 4 weeks, so you get enough repeat sessions to measurably progress. A new block brings the next variation, which keeps things fresh and spreads joint stress.'],
@@ -766,8 +772,8 @@ function renderPlan(){const w=weekIdx(today()),wk=((w%4)+4)%4,blk=Math.floor(w/4
  ['Light day before matches','With a match or tournament within 48 hours, turn on Light day: one fewer set on every lift and no jumps, throws or sprints.'],
  ['Wednesday stays light','Speed and control sit between the two leg days so Thursday starts recovered.']];
  $('app').innerHTML=`<section class="hero"><h2>The plan</h2><p style="margin:0">You're in <b>block ${blk}, week ${wk+1}: ${PHASE[wk]}</b>. Five 38-minute sessions a week built for golf and tennis: strength, rotational power, speed and shoulder health.</p>
- <div class="weeks">${PHASE.map((p,i)=>{const h=[55,75,100,35][i];return `<div class="wk${i===wk?' on':''}"><i style="height:${h*0.6}px"></i><b>Week ${i+1}</b><span>${p} · ${ASCH[i][0]}×${ASCH[i][1]}</span></div>`}).join('')}</div><p class="note">Bar height: relative load on the main lifts.</p></section>
- <section class="block"><h3>This week's weights</h3><p class="note" style="margin-top:0">What to lift in every session this week. These start from the weights in your original plan, then follow the weight rule below as you log. Each exercise card on Today shows the same number.</p><div class="days">${weekTable()}</div></section>
+ <div class="weeks">${PHASE.map((p,i)=>{const h=[55,75,100,35][i];return `<button class="wk${i===planSel?' on':''}" data-act="planwk" data-v="${i}">${i===wk?'<em>Now</em>':''}<i style="height:${h*0.6}px"></i><b>Week ${i+1}</b><span>${p} · ${ASCH[i][0]}×${ASCH[i][1]}</span></button>`}).join('')}</div><p class="note">Tap a week to see its weights. Bar height: relative load on the main lifts.</p></section>
+ <section class="block"><h3>${off===0?"This week's weights":off<0?`Week ${planSel+1} weights`:`Week ${planSel+1} weights · ahead`}</h3><p class="note" style="margin-top:0">${fmt(m0)} – ${fmt(m4)} · ${PHASE[planSel]}. ${off===0?'What to lift in every session this week. Each exercise card on Today shows the same number.':off<0?'Logged days show the top weight you lifted.':'An estimate from your latest lifts. It updates as you log, so check Today on the day.'}</p><div class="days">${weekTable(off)}</div></section>
  <section class="block"><h3>The rules</h3><ul class="rules">${rules.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('')}</ul></section>
  <section class="block"><h3>The week</h3><div class="days">${DAYKEYS.map(k=>`<div class="ex"><h4>${DAYS[k].s} · ${esc(DAYS[k].t)}</h4><p class="why">${esc(DAYS[k].why)}</p></div>`).join('')}</div></section>
 `}
@@ -845,7 +851,7 @@ document.addEventListener('click',e=>{if(menu.classList.contains('on')&&e.target
 
 /* ---------- routing + events ---------- */
 const VIEWS={home:renderHome,settings:renderSettings,today:renderToday,history:renderHistory,lifts:renderLifts,time:renderTime,weight:renderWeight,plan:renderPlan};
-function route(){let h=location.hash.slice(1);if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts'].includes(view)?'reports':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',today:'Today',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];scrollTo(0,0);if(view==='today'&&!cur)openSession(today(),dayOf(today()));VIEWS[view]()}
+function route(){let h=location.hash.slice(1);if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts'].includes(view)?'reports':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',today:'Today',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];if(view==='plan')planSel=null;scrollTo(0,0);if(view==='today'&&!cur)openSession(today(),dayOf(today()));VIEWS[view]()}
 addEventListener('hashchange',route);
 let lastW=0,ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lastW)return;lastW=w;if(['lifts','weight','time'].includes(view))VIEWS[view]()});
 let confirmCb=null;function ask(t,cb){$('modal-t').textContent=t;confirmCb=cb;$('modal').classList.add('on');$('modal-yes').focus()}
@@ -866,6 +872,7 @@ $('app').addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');i
  else if(a==='bwdel'){const id=t.dataset.id;ask(`Delete the ${fd(id)} weigh-in?`,()=>{delete BODY[id];chain=chain.then(()=>store.del('body',id)).catch(()=>{});renderWeight()})}
  else if(a==='hopen'){cur=SESS[t.dataset.id];location.hash='today'}
  else if(a==='hdel'){const id=t.dataset.id;ask(`Delete the ${fd(SESS[id].date)} session? This can't be undone.`,()=>{delete SESS[id];clearTimeout(timers[id]);delete timers[id];delete queued[id];chain=chain.then(()=>store.del('sessions',id)).catch(()=>{});if(cur?.id===id)cur=null;renderHistory()})}
+ else if(a==='planwk'){planSel=+t.dataset.v;const y=scrollY;renderPlan();scrollTo(0,y)}
  else if(a==='setwk'){const n=+t.dataset.n,d=pd(monday(today()));d.setDate(d.getDate()-7*(n-1));S.start=ymd(d);saveS();if(cur&&!SESS[cur.id])cur=null;renderSettings()}
  else if(a==='newblk'){S.start=monday(today());saveS();if(cur&&!SESS[cur.id])cur=null;renderSettings()}
  else if(a==='wipe'){ask('Delete every workout, weigh-in and setting? This cannot be undone.',async()=>{Object.values(timers).forEach(clearTimeout);timers={};inflight=0;Object.keys(queued).forEach(k=>delete queued[k]);
