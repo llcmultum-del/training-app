@@ -134,7 +134,13 @@ header.top .wrap{padding-block:10px}
 .lnk{border:0;background:none;color:var(--brand);font-weight:600;padding:8px 2px;min-height:36px;font-size:15px}
 .timer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border-radius:16px;padding:12px 14px}
 .timer b{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.timer .note{flex:1}
+.timer .tcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.timer.fin{flex-direction:column;align-items:stretch;gap:12px}
+.fin-top{display:flex;align-items:center;gap:12px}
+.fin-ed{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.fin-ed .mini{width:52px;padding:6px 4px}
+.fin-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fin-btns .btn{width:100%;justify-content:center}
 .mini{width:70px;border:0;border-radius:10px;background:rgba(255,255,255,.2);color:inherit;padding:6px;font-size:16px;text-align:center}
 
 /* ---------- sections + exercise cards ---------- */
@@ -278,7 +284,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261218.231101';
+const APP_VERSION='20261218.231636';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -521,8 +527,8 @@ function headHTML(){const D=DAYS[cur.day],p=prog(),isToday=cur.date===today(),bl
 function durMin(s){return s.started&&s.ended?Math.max(1,Math.round((s.ended-s.started)/60000)):null}
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function clockHTML(){if(!cur.started)return `<button class="btn acc big" data-act="start">Start workout</button>`;
- if(!cur.ended)return `<div class="timer"><b id="elapsed">${mmss((Date.now()-cur.started)/1000)}</b><span class="note">Workout running · started ${hm(cur.started)}</span><button class="btn sm" data-act="end">End workout</button></div>`;
- return `<div class="timer"><b>${durMin(cur)} min</b><span class="note">Workout done · <label>edit <input class="mini" id="dur-edit" inputmode="numeric" value="${durMin(cur)}" aria-label="Workout minutes"> min</label></span><button class="btn ghost sm" data-act="summary">Summary</button><button class="btn ghost sm" data-act="resume">Resume</button></div>`}
+ if(!cur.ended)return `<div class="timer"><div class="tcol"><b id="elapsed">${mmss((Date.now()-cur.started)/1000)}</b><span class="note">Workout running · started ${hm(cur.started)}</span></div><button class="btn sm" data-act="end">End workout</button></div>`;
+ return `<div class="timer fin"><div class="fin-top"><div class="tcol"><b>${durMin(cur)} min</b><span class="note">Workout done · ended ${hm(cur.ended)}</span></div><label class="fin-ed">Edit <input class="mini" id="dur-edit" inputmode="numeric" value="${durMin(cur)}" aria-label="Workout minutes"> min</label></div><div class="fin-btns"><button class="btn sm" data-act="summary">Summary</button><button class="btn ghost sm" data-act="resume">Resume</button></div></div>`}
 function endHTML(){if(cur.ended)return `<p class="note" style="text-align:center">Workout ended at ${hm(cur.ended)}: ${durMin(cur)} min. It's on the Workout time chart.</p>`;
  if(!cur.started)return `<button class="btn acc big" data-act="start">Start workout</button>`;
  return `<button class="btn acc big" data-act="end">End workout · <span id="elapsed2">${mmss((Date.now()-cur.started)/1000)}</span></button>`}
