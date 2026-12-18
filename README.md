@@ -21,11 +21,12 @@ it then runs full screen with its own icon and works offline.
 | `sw.js` | Service worker: offline support, newest version on every launch |
 | `manifest.webmanifest`, `*.png` | App name and icons for the Home Screen |
 | `version.json` | Current version; installed apps compare it to refresh themselves |
-| `.github/workflows/pages.yml` | Deploys to GitHub Pages on every push to `main` |
+| `scripts/release.sh` | Stamps a new version; run it before committing an update |
 
 ## Updates
-Every push to `main` redeploys. The workflow stamps a new version into `index.html`
-and `version.json`. Installed copies check `version.json` when opened or brought back
+GitHub Pages serves the `main` branch, so every push goes live in about a minute.
+Run `scripts/release.sh` before committing a change: it stamps a new version into
+`index.html`, `sw.js` and `version.json`. Installed copies check `version.json` when opened or brought back
 to the foreground and reload automatically — unless a workout is running, in which case
 they show an "Update ready" button instead.
 
