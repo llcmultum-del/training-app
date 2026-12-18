@@ -1,1 +1,36 @@
-# training-app
+# Training log
+
+A workout tracker for a golf and tennis strength program, built as an installable
+web app (PWA). Open it in Safari on iPhone and use **Share → Add to Home Screen**;
+it then runs full screen with its own icon and works offline.
+
+**Live app:** https://llcmultum-del.github.io/training-app/
+
+## What's in it
+- **Today**: the day's ~38-minute session, sets prefilled with suggested weight and reps,
+  check-off and partial sets, total / each-side / plates-per-side weights, change any
+  exercise (weights carry over), start/end workout timer and a completion summary.
+- **Plan**: 4-week blocks (Base → Build → Strength → Deload), rotation and weight rules,
+  this week's weight for every exercise, backup and restore.
+- **Reports**: lift charts by body part, body weight, workout time and history.
+
+## Files
+| File | Purpose |
+| --- | --- |
+| `index.html` | The whole app (HTML, CSS, JS) |
+| `sw.js` | Service worker: offline support, newest version on every launch |
+| `manifest.webmanifest`, `*.png` | App name and icons for the Home Screen |
+| `version.json` | Current version; installed apps compare it to refresh themselves |
+| `.github/workflows/pages.yml` | Deploys to GitHub Pages on every push to `main` |
+
+## Updates
+Every push to `main` redeploys. The workflow stamps a new version into `index.html`
+and `version.json`. Installed copies check `version.json` when opened or brought back
+to the foreground and reload automatically — unless a workout is running, in which case
+they show an "Update ready" button instead.
+
+## Data
+Data is stored on the device (`localStorage`, keys starting `tlog:`). All reads and
+writes go through the `store` object in `index.html`, so adding sign-in later means
+swapping that object for a cloud-backed one with the same methods
+(`list`, `put`, `del`, `getS`, `putS`).
