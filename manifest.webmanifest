@@ -2,11 +2,11 @@
   "name": "Training log",
   "short_name": "Training",
   "description": "Golf and tennis strength training log.",
-  "start_url": "./#today",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0a090d",
+  "background_color": "#ffffff",
   "theme_color": "#5d4bad",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
