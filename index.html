@@ -62,9 +62,6 @@ header.top .wrap{padding-block:10px}
 .brand h1 span{display:block;font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0;margin-top:1px}
 .tools{display:flex;align-items:center;gap:8px}
 .status{font-size:12px;color:var(--mut)}
-#gear{width:40px;height:40px;border-radius:12px;background:var(--fill);color:var(--ink);display:grid;place-items:center}
-#gear svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#gear[aria-current=page]{background:var(--brandsoft);color:var(--brand)}
 #menu-btn{width:40px;height:40px;border-radius:12px;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center}
 #menu-btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
 #menu{display:none;margin-top:10px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:6px;border:.5px solid var(--line)}
@@ -268,10 +265,9 @@ tr:last-child td{border-bottom:0}
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a80f0"/><stop offset="1" stop-color="#5b3fc4"/></linearGradient></defs><g transform="rotate(-35 512 512)" fill="url(#sg)" stroke="url(#sg)" stroke-linejoin="round" stroke-width="36"><rect x="380" y="472" width="264" height="80" rx="24" stroke="none"/><polygon points="232,312 322,312 368,402 368,622 322,712 232,712 186,622 186,402"/><polygon points="702,312 792,312 838,402 838,622 792,712 702,712 656,622 656,402"/></g></svg><b>Training log</b></div>
 <header class="top"><div class="wrap">
   <div class="brand"><div class="brand-l"><img class="logo" src="icon-192.png" alt=""><h1>Training log<span id="vname">Today</span></h1></div><div class="tools"><span class="status" id="status"></span>
-  <a id="gear" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   <button id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></div>
   <nav id="menu" aria-label="Sections">
-    <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Home</a><a href="#today"><svg viewBox="0 0 24 24"><path d="M3 12h3l3-8 6 16 3-8h3"/></svg>Today</a><a href="#plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a><a href="#reports"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</a>
+    <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Home</a><a href="#today"><svg viewBox="0 0 24 24"><path d="M3 12h3l3-8 6 16 3-8h3"/></svg>Today</a><a href="#plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a><a href="#reports"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</a><a href="#settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
       </nav>
 </div></header>
 <main><div class="wrap" id="app"><p>Loading your training…</p></div></main>
@@ -282,7 +278,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261218.230604';
+const APP_VERSION='20261218.231101';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -843,7 +839,7 @@ document.addEventListener('click',e=>{if(menu.classList.contains('on')&&e.target
 
 /* ---------- routing + events ---------- */
 const VIEWS={home:renderHome,settings:renderSettings,today:renderToday,history:renderHistory,lifts:renderLifts,time:renderTime,weight:renderWeight,plan:renderPlan};
-function route(){let h=location.hash.slice(1);if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts'].includes(view)?'reports':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',today:'Today',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];$('gear').setAttribute('aria-current',grp==='settings'?'page':'false');scrollTo(0,0);if(view==='today'&&!cur)openSession(today(),dayOf(today()));VIEWS[view]()}
+function route(){let h=location.hash.slice(1);if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts'].includes(view)?'reports':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',today:'Today',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];scrollTo(0,0);if(view==='today'&&!cur)openSession(today(),dayOf(today()));VIEWS[view]()}
 addEventListener('hashchange',route);
 let lastW=0,ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lastW)return;lastW=w;if(['lifts','weight','time'].includes(view))VIEWS[view]()});
 let confirmCb=null;function ask(t,cb){$('modal-t').textContent=t;confirmCb=cb;$('modal').classList.add('on');$('modal-yes').focus()}
