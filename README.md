@@ -58,3 +58,7 @@ Competitions use two more tables: run `supabase/competitions.sql` in the same pr
 ## Friends
 
 Run `supabase/friends.sql` once in the SQL editor. It adds `profiles` (name + friend code) and `friends`, plus functions to add or remove a friend and to add a friend to a competition you are in. Friend links look like `?friend=CODE`.
+
+## Home Screen widget (Scriptable)
+
+`widgets/training-log.js` is a widget for the free Scriptable app. It signs in with your account and shows calories left, macros and your week streak. Small, medium and Lock Screen sizes work. Set the widget's Parameter to `protein` to show protein left in the ring instead.
