@@ -51,3 +51,5 @@ To turn on accounts:
 4. Put the project URL and the anon public key into `SUPA` in `index.html`, then release.
 
 The anon key is meant to be public; row-level security keeps each person's data private.
+
+Competitions use two more tables: run `supabase/competitions.sql` in the same project. Members can read a competition's leaderboard only after joining, and each person can only write their own score.
