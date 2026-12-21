@@ -157,7 +157,7 @@ header.top .wrap{padding-block:10px}
 .scan-box i{position:absolute;left:6%;right:6%;height:2px;background:var(--or);top:50%;box-shadow:0 0 10px var(--or);animation:scanl 1.6s ease-in-out infinite alternate}
 @keyframes scanl{from{top:12%}to{top:88%}}
 .scan-ui{position:absolute;left:0;right:0;bottom:0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));color:#fff;display:grid;gap:12px;background:linear-gradient(transparent,rgba(0,0,0,.75) 30%)}
-.scan-ui .btn{background:#fff;color:#111}.scan-ui .btn.acc{background:var(--or);color:#1f0e00}
+.scan-ui .btn{background:#fff;color:#111}.scan-ui .scan-ph{display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}.scan-ui .btn.acc{background:var(--or);color:#1f0e00}
 .ftile{display:grid;gap:8px;text-decoration:none;color:var(--ink)}.ftile .row{flex-wrap:nowrap}
 button.wb{border:0;background:transparent;padding:0;font:inherit;color:inherit}
 .wlink{display:block;text-decoration:none;color:var(--ink)}.wmore{font-size:14px;font-weight:600;color:var(--brand);flex:none}
@@ -339,12 +339,13 @@ tr:last-child td{border-bottom:0}
 <div class="modal" id="fsheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fsheet-h"><div class="row"><h3 id="fsheet-h" style="font-size:22px;flex:1;min-width:0">Add food</h3><button class="btn ghost sm" id="fsheet-x">Close</button></div><div id="fsheet-b"></div></div></div>
 <div id="scan" role="dialog" aria-label="Scan a barcode"><video id="scan-v" playsinline muted autoplay></video><div class="scan-box"><i></i></div>
  <div class="scan-ui"><div class="row"><p id="scan-msg" style="flex:1;margin:0">Point the camera at the barcode</p><button class="btn sm" id="scan-x">Cancel</button></div>
+ <label class="btn ghost big scan-ph"><input type="file" id="scan-p" accept="image/*" capture="environment" hidden>Take photo of barcode</label>
  <form id="scan-f" class="cust"><input id="scan-c" inputmode="numeric" placeholder="Or type the barcode number" aria-label="Barcode number" autocomplete="off"><button class="btn acc sm" type="submit">Look up</button></form></div></div>
 <div class="modal" id="modal"><div><p id="modal-t"></p><div class="row"><span class="sp"></span><button class="btn ghost" id="modal-no">Cancel</button><button class="btn" id="modal-yes">OK</button></div></div></div>
 
 <script>
 {
-const APP_VERSION='20261221.125253';
+const APP_VERSION='20261221.130007';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -963,7 +964,7 @@ $('app').addEventListener('submit',ev=>{if(ev.target.id!=='bw-form')return;ev.pr
  Day log: FOOD[date] = {id:date, items:[entry], water:n}
  entry: {id, meal:'b'|'l'|'d'|'s', name, brand, code, serv:{l,g}, per:{k,p,c,f,fi,su,na}, q, u:'s'|'g', t}
  Library: FLIB[id] = {id, name, brand, code, serv, per, mine, n, last}  (recent, scanned and own foods) */
-let FOOD={},FLIB={},fdate=null,fs={mode:null},scanR=null;
+let FOOD={},FLIB={},fdate=null,fs={mode:null};
 const MEALS=[['b','Breakfast'],['l','Lunch'],['d','Dinner'],['s','Snacks']];
 const OFF_FIELDS='code,product_name,product_name_en,generic_name,brands,serving_size,serving_quantity,nutriments';
 // name, serving, grams, kcal, protein, carbs, fat  (typical values, USDA-style)
@@ -1121,19 +1122,38 @@ function fgMacro(){const n=id=>parseFloat($(id)?.value)||0,k=n('fg-k'),p=n('fg-p
 function fLibUse(food){if(!food||!food.id)return;const id=food.id,old=FLIB[id];
  const f=Object.assign({},old||food,{n:((old&&old.n)||0)+1,last:Date.now()});delete f.lib;FLIB[id]=f;save('foods',f)}
 
-/* ---- scanner ---- */
-function loadZX(){return window.ZXing?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/zxing.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-async function fScan(){const meal=fs.mode==='add'?fs.meal:(fs.meal||mealNow());fclose();fs.meal=meal;$('scan').classList.add('on');$('scan-msg').textContent='Point the camera at the barcode';
- try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('cam');await loadZX();const Z=window.ZXing,h=new Map();
-  h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);h.set(Z.DecodeHintType.TRY_HARDER,true);
-  scanR=new Z.BrowserMultiFormatReader(h,150);
-  await scanR.decodeFromConstraints({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}},$('scan-v'),(res)=>{if(res&&scanR){const c=res.getText();scanStop();fLookup(c)}})}
- catch(err){$('scan-msg').textContent=err&&err.name==='NotAllowedError'?'Camera access is off. Allow it in Settings → Safari → Camera, or type the barcode below.':"The camera isn't available here. Type the barcode number below."}}
-function scanStop(){try{scanR&&scanR.reset()}catch{}scanR=null;$('scan').classList.remove('on')}
+/* ---- scanner: ZXing C++ (WebAssembly), hosted with the app ---- */
+const ZOPT={formats:['EAN13','EAN8','UPCA','UPCE'],tryHarder:true,maxNumberOfSymbols:1};
+let zwP=null,scanOn=false,scanStream=null,scanCv=null;
+function loadZW(){return zwP||(zwP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/zxing-wasm-reader.js';s.onload=ok;s.onerror=()=>{zwP=null;no(new Error('load'))};document.head.appendChild(s)})
+ .then(()=>{const base=new URL('vendor/',location.href).href;ZXingWASM.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?base+p:pre+p},fireImmediately:true});return ZXingWASM}))}
+async function zread(src){const Z=await loadZW(),r=await Z.readBarcodes(src,ZOPT);const h=r.find(x=>x.isValid&&x.text);return h?h.text:null}
+async function fScan(){const meal=fs.mode==='add'?fs.meal:(fs.meal||mealNow());fclose();fs.meal=meal;$('scan').classList.add('on');const msg=$('scan-msg');msg.textContent='Starting the camera…';
+ loadZW().catch(()=>{});
+ try{if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error(),{name:'NoCam'});
+  scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  if(!$('scan').classList.contains('on')){scanStop();return}
+  const v=$('scan-v');v.srcObject=scanStream;v.setAttribute('playsinline','');v.muted=true;await v.play().catch(()=>{});
+  try{const tr=scanStream.getVideoTracks()[0],cp=tr.getCapabilities?.()||{};if(cp.focusMode&&cp.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
+  msg.textContent='Hold the barcode inside the box';await loadZW();scanOn=true;scanLoop()}
+ catch(err){const n=err&&err.name;msg.textContent=n==='NotAllowedError'?'Camera access is blocked. Use Take photo, type the number, or allow the camera in Settings → Apps → Safari → Camera.':n==='NoCam'?"Live camera isn't available here. Use Take photo or type the number.":n==='Error'&&err.message==='load'?"The scanner couldn't load. Check your connection.":`Live camera didn't start (${n||'error'}). Use Take photo or type the number.`}}
+async function scanLoop(){if(!scanOn)return;const v=$('scan-v');
+ try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,cw=Math.round(vw*.9),ch=Math.round(Math.min(vh*.5,cw*.6)),sx=(vw-cw)/2,sy=(vh-ch)/2*0.85,sc=Math.min(1,1200/cw);
+   scanCv=scanCv||document.createElement('canvas');scanCv.width=Math.round(cw*sc);scanCv.height=Math.round(ch*sc);const g=scanCv.getContext('2d',{willReadFrequently:true});
+   g.drawImage(v,sx,sy,cw,ch,0,0,scanCv.width,scanCv.height);const code=await zread(g.getImageData(0,0,scanCv.width,scanCv.height));
+   if(code&&scanOn){scanStop();fLookup(code);return}}}catch(e){}
+ if(scanOn)setTimeout(scanLoop,90)}
+function scanStop(){scanOn=false;try{scanStream&&scanStream.getTracks().forEach(t=>t.stop())}catch{}scanStream=null;const v=$('scan-v');if(v)v.srcObject=null;$('scan').classList.remove('on')}
+async function scanPhoto(file){if(!file)return;const meal=fs.meal;$('scan-msg').textContent='Reading the photo…';
+ try{let code=await zread(file);
+  if(!code){const bmp=await createImageBitmap(file),sc=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);const g=c.getContext('2d');g.drawImage(bmp,0,0,c.width,c.height);code=await zread(g.getImageData(0,0,c.width,c.height))}
+  if(code){scanStop();fs.meal=meal;fLookup(code)}else $('scan-msg').textContent="Couldn't find a barcode in that photo. Get closer so the barcode fills most of the picture, and keep it sharp."}
+ catch{$('scan-msg').textContent="Couldn't read that photo. Try again or type the number."}}
+function codeVariants(c){const v=[c];if(c.length===12)v.push('0'+c);if(c.length===13&&c[0]==='0')v.push(c.slice(1));return v}
 async function fLookup(code){code=String(code).replace(/\D/g,'');if(code.length<6)return;if(navigator.vibrate)navigator.vibrate(30);
- const known=FLIB['bc'+code]||Object.values(FLIB).find(f=>f.code===code);if(known){fs.meal=fs.meal||mealNow();fDetail(known);return}
+ const vs=codeVariants(code),known=vs.map(c=>FLIB['bc'+c]).find(Boolean)||Object.values(FLIB).find(f=>vs.includes(f.code));if(known){fs.meal=fs.meal||mealNow();fDetail(known);return}
  const meal=fs.meal||mealNow();fopen(`<p class="note" style="margin:10px 4px">Looking up ${esc(code)}…</p>`,'Barcode');fs={mode:'look',meal};
- try{const f=await offGet(code);if(fs.mode!=='look')return;if(f){fs.meal=meal;fDetail(f)}else{fs.meal=meal;fCreate(code)}}
+ try{let f=null;for(const c of codeVariants(code)){f=await offGet(c);if(f)break}if(fs.mode!=='look')return;if(f){fs.meal=meal;fDetail(f)}else{fs.meal=meal;fCreate(code)}}
  catch{if(fs.mode!=='look')return;$('fsheet-b').innerHTML=`<p class="note" style="margin:10px 4px">Couldn't reach the food database. Check your connection and try again.</p><button class="btn acc big" data-fa="relook" data-c="${esc(code)}">Try again</button>`}}
 
 /* ---- events ---- */
@@ -1181,8 +1201,9 @@ function foodInit(){
   if(f.id==='fgoal'){ev.preventDefault();const k=fnum('fg-k');if(!k)return;S.food={k:r0(k),p:r0(fnum('fg-p')),c:r0(fnum('fg-c')),f:r0(fnum('fg-f')),w:Math.max(1,Math.min(20,r0(fnum('fg-w'))||8)),fi:r0(fnum('fg-fi'))||Math.round(k/1000*14),su:r0(fnum('fg-su'))||50,na:r0(fnum('fg-na'))||2300};saveS();fclose();renderFood()}});
  $('fsheet-x').addEventListener('click',fclose);$('fsheet').addEventListener('click',e=>{if(e.target.id==='fsheet')fclose()});
  $('scan-x').addEventListener('click',scanStop);
+ $('scan-p').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';scanPhoto(f)});
  $('scan-f').addEventListener('submit',e=>{e.preventDefault();const c=$('scan-c').value;$('scan-c').value='';scanStop();fLookup(c)});
- addEventListener('pagehide',()=>{if(scanR)scanStop()});
+ addEventListener('pagehide',()=>{if(scanOn||scanStream)scanStop()});
 }
 
 /* ---- food reports ---- */
@@ -1235,9 +1256,9 @@ function renderNutrition(){if(!nr.d)nr.d=fdate||today();if(!nr.from){nr.to=today
 /* ---- TDEE calculator ---- */
 const ACTS=[['sed',1.2,'Sedentary','Desk job, little exercise'],['light',1.375,'Lightly active','Exercise 1–3 days a week'],['mod',1.55,'Moderately active','Exercise 3–5 days a week'],
  ['very',1.725,'Very active','Hard training 6–7 days, or 5 days plus sport'],['ath',1.9,'Athlete','Training twice a day or a physical job']];
-const GOALS=[['lose1',-500,'Lose 1 lb a week'],['lose',-250,'Lose ½ lb a week'],['keep',0,'Maintain'],['gain',250,'Lean gain']];
+const GOALS=[['lose2',-1000,'Lose 2 lb a week'],['lose1',-500,'Lose 1 lb a week'],['lose',-250,'Lose ½ lb a week'],['keep',0,'Maintain'],['gain',250,'Lean gain']];
 function prof(){return Object.assign({sex:'m',age:'',ft:'',inch:'',lb:'',bf:'',act:'very',goal:'keep',src:'f'},S.prof||{})}
-function tdeeCalc(P){P=P||prof();const lb=+P.lb||lastBW(),age=+P.age,h=(+P.ft||0)*12+(+P.inch||0);if(!lb||!age||!h)return null;
+function tdeeCalc(P){P=P||prof();const lb=+P.lb||lastBW(),age=+P.age,h=(+P.ft||0)*12+(+P.inch||0);if(!(lb>=70&&lb<=600)||!(age>=13&&age<=100)||!(h>=48&&h<=96))return null;
  const kg=lb*.4536,cm=h*2.54,bf=+P.bf,act=(ACTS.find(a=>a[0]===P.act)||ACTS[3])[1];
  const bmr=bf>3&&bf<60?370+21.6*kg*(1-bf/100):10*kg+6.25*cm-5*age+(P.sex==='f'?-161:5);
  return{bmr:Math.round(bmr),tdee:Math.round(bmr*act),how:bf>3&&bf<60?'Katch-McArdle (uses body fat)':'Mifflin-St Jeor',lb}}
@@ -1245,8 +1266,10 @@ function tdeeLogs(){const end=today(),start=addD(end,-27),days=[];for(let d=star
  const w=Object.values(BODY).filter(b=>b.id>=start&&b.id<=end).sort((a,b)=>a.id<b.id?-1:1);
  if(days.length<10||w.length<2)return{need:`Needs 10 days of food logs and 2 weigh-ins in the last 4 weeks. You have ${days.length} day${days.length===1?'':'s'} and ${w.length} weigh-in${w.length===1?'':'s'}.`};
  const span=(pd(w.at(-1).id)-pd(w[0].id))/864e5;if(span<10)return{need:'Needs weigh-ins at least 10 days apart.'};
- const avg=days.reduce((a,x)=>a+x,0)/days.length,ch=w.at(-1).lb-w[0].lb,t=Math.round(avg-ch*3500/span);
+ const xs=w.map(b=>(pd(b.id)-pd(w[0].id))/864e5),mx=xs.reduce((a,x)=>a+x,0)/xs.length,my=w.reduce((a,b)=>a+b.lb,0)/w.length,slope=xs.reduce((a,x,i)=>a+(x-mx)*(w[i].lb-my),0)/xs.reduce((a,x)=>a+(x-mx)**2,0);
+ const avg=days.reduce((a,x)=>a+x,0)/days.length,ch=slope*span,t=Math.round(avg-slope*3500);
  return{tdee:t,avg:Math.round(avg),ch:Math.round(ch*10)/10,span:Math.round(span),n:days.length}}
+function goalCal(base,d,sex){const raw=Math.round((base+d)/50)*50,min=sex==='f'?1200:1500;return{k:Math.max(raw,min),floored:raw<min,min}}
 function macrosFor(k,lb,goal){const p=Math.round(lb*(goal<0?1.1:1)),f=Math.round(Math.max(lb*.35,k*.25/9)),c=Math.max(50,Math.round((k-p*4-f*9)/4));return{k,p,c,f}}
 function renderTdee(){const P=prof(),bw=lastBW();
  const inp=(id,lbl,v,ph,w)=>`<label class="fld" style="${w?'flex:'+w:''}">${lbl}<input id="td-${id}" inputmode="decimal" value="${esc(v)}" placeholder="${ph||''}"></label>`;
@@ -1256,23 +1279,25 @@ function renderTdee(){const P=prof(),bw=lastBW();
   <div class="row" style="flex-wrap:nowrap">${inp('age','Age',P.age,'years',1)}${inp('ft','Height ft',P.ft,'5',1)}${inp('inch','in',P.inch,'10',1)}</div>
   <div class="row" style="flex-wrap:nowrap">${inp('lb','Weight lb',P.lb||'',bw?String(bw):'lb',1)}${inp('bf','Body fat % (optional)',P.bf,'',1.3)}</div>
   ${bw?`<p class="note" style="margin:-4px 0 0">Leave weight empty to use your latest weigh-in, ${bw} lb.</p>`:''}</div><div id="td-out"></div>`;tdOut()}
-function tdOut(){const P=prof(),R=tdeeCalc(P),L=tdeeLogs(),bw=lastBW();
- const base=P.src==='l'&&L.tdee?L.tdee:R&&R.tdee,G=GOALS.find(g=>g[0]===P.goal)||GOALS[2],k=base?Math.round((base+G[1])/50)*50:null,M=k?macrosFor(k,R?R.lb:(bw||180),G[1]):null;
+function tdPlan(P){P=P||prof();const R=tdeeCalc(P),L=tdeeLogs(),useL=P.src==='l'&&L.tdee,base=useL?L.tdee:R&&R.tdee,G=GOALS.find(g=>g[0]===P.goal)||GOALS.find(g=>g[0]==='keep'),lb=+P.lb||lastBW()||180;
+ const C=base?goalCal(base,G[1],P.sex):null,M=C?macrosFor(C.k,lb,G[1]):null;return{P,R,L,useL,base,G,C,M,lb}}
+function tdOut(){const{P,R,L,base,G,C,M}=tdPlan(),bw=lastBW();
  $('td-out').innerHTML=`<h5 class="sh">Activity</h5><div class="picks">${ACTS.map(([id,m,t,d])=>`<button class="pick" data-td="act" data-v="${id}" aria-current="${P.act===id}"><b>${t}</b> <span class="note">×${m}</span><small>${d}</small></button>`).join('')}</div>
  <p class="note" style="margin:8px 4px 0">Your plan is 5 workouts a week plus golf and tennis, which is usually Very active.</p>
  <div class="panel tdres"><div class="nstat" style="margin:0"><div><span>BMR</span><b>${R?kc(R.bmr):'—'}</b></div><div><span>TDEE</span><b style="color:var(--brand)">${R?kc(R.tdee):'—'}</b></div><div><span>From logs</span><b>${L.tdee?kc(L.tdee):'—'}</b></div></div>
   <p class="note" style="margin:10px 0 0">${R?`BMR is what you burn at rest (${R.how}). TDEE adds your activity.`:'Fill in age, height and weight to see your numbers.'}</p>
-  <p class="note" style="margin:6px 0 0">${L.tdee?`From logs: you averaged ${kc(L.avg)} cal over ${L.n} logged days while your weight changed ${L.ch>0?'+':''}${L.ch} lb in ${L.span} days. Once you log consistently, this is the most accurate number.`:esc(L.need)}</p>
-  ${L.tdee&&R?`<div class="seg" role="group" aria-label="Base on" style="margin-top:10px"><button data-td="src" data-v="f" aria-pressed="${P.src!=='l'}">Use formula</button><button data-td="src" data-v="l" aria-pressed="${P.src==='l'}">Use my logs</button></div>`:''}</div>
- <h5 class="sh">Goal</h5><div class="picks">${GOALS.map(([id,d,t])=>`<button class="pick" data-td="goal" data-v="${id}" aria-current="${P.goal===id}"><b>${t}</b>${base?` <span class="note">${kc(Math.round((base+d)/50)*50)} cal</span>`:''}<small>${d?`${d>0?'+':'−'}${Math.abs(d)} cal a day from your TDEE`:'Eat at your TDEE'}</small></button>`).join('')}</div>
+  <p class="note" style="margin:6px 0 0">${L.tdee?`From logs: you averaged ${kc(L.avg)} cal over ${L.n} logged days while your weight trend moved ${L.ch>0?"+":""}${L.ch} lb over ${L.span} days. Once you log consistently, this is the most accurate number.`:esc(L.need)}</p>
+  ${L.tdee?`<div class="seg" role="group" aria-label="Base on" style="margin-top:10px"><button data-td="src" data-v="f" aria-pressed="${P.src!=='l'}">Use formula</button><button data-td="src" data-v="l" aria-pressed="${P.src==='l'}">Use my logs</button></div>`:''}</div>
+ <h5 class="sh">Goal</h5><div class="picks">${GOALS.map(([id,d,t])=>`<button class="pick" data-td="goal" data-v="${id}" aria-current="${P.goal===id}"><b>${t}</b>${base?` <span class="note">${kc(goalCal(base,d,P.sex).k)} cal</span>`:''}<small>${d?`${d>0?'+':'−'}${kc(Math.abs(d))} cal a day from your TDEE`:'Eat at your TDEE'}${d<=-1000?' · aggressive, best for a few weeks at a time':''}</small></button>`).join('')}</div>
  ${M?`<div class="panel"><div class="nstat nstat4" style="margin:0"><div><span>Calories</span><b>${kc(M.k)}</b></div><div><span>Protein</span><b style="color:var(--brand)">${M.p} g</b></div><div><span>Carbs</span><b style="color:var(--acc2)">${M.c} g</b></div><div><span>Fat</span><b style="color:var(--ortx)">${M.f} g</b></div></div>
+  ${C.floored?`<p class="note" style="margin:10px 0 0;color:var(--ortx)">Raised to ${kc(C.min)} cal, the lowest that's sensible without medical supervision. You'll lose a bit slower than the goal says.</p>`:G[1]<0&&-G[1]>base*.25?`<p class="note" style="margin:10px 0 0;color:var(--ortx)">That's a cut of more than a quarter of what you burn. Expect lifts to stall; keep protein high and watch recovery.</p>`:''}
   <p class="note" style="margin:10px 0 0">Protein about 1 g per lb of body weight to hold muscle while you train${G[1]<0?' (a bit more while cutting)':''}, fat at least 25% of calories, carbs fill the rest to fuel training.</p>
   <button class="btn acc big" data-td="use" style="margin-top:14px">Use as my daily goals</button><p class="note" id="td-msg" style="margin:8px 0 0;text-align:center"></p></div>`:''}`}
 function tdSave(){S.prof=prof();saveS()}
 function tdInit(){
  document.addEventListener('click',ev=>{const t=ev.target.closest('[data-td]');if(!t)return;const a=t.dataset.td,P=prof();
-  if(a==='use'){const R=tdeeCalc(P),L=tdeeLogs(),base=P.src==='l'&&L.tdee?L.tdee:R&&R.tdee;if(!base)return;const G=GOALS.find(g=>g[0]===P.goal)||GOALS[2],k=Math.round((base+G[1])/50)*50,M=macrosFor(k,R.lb,G[1]);
-   S.food=Object.assign({},fgoals(),M,{fi:Math.round(k/1000*14)});saveS();$('td-msg').textContent='Saved. Your Food tab now uses these goals.';return}
+  if(a==='use'){const{M}=tdPlan(P);if(!M)return;const k=M.k;
+   S.food=Object.assign({},fgoals(),M,{fi:Math.round(k/1000*14)});delete S.food.goal;saveS();$('td-msg').textContent='Saved. Your Food tab now uses these goals.';return}
   P[a]=t.dataset.v;S.prof=P;saveS();if(a==='sex')t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));tdOut()});
  document.addEventListener('input',ev=>{const t=ev.target;if(!t.id||!t.id.startsWith('td-')||view!=='tdee')return;const P=prof();P[t.id.slice(3)]=t.value.trim();S.prof=P;clearTimeout(tdSave.t);tdSave.t=setTimeout(saveS,500);tdOut()});
 }

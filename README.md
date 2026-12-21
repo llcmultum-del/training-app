@@ -38,4 +38,4 @@ swapping that object for a cloud-backed one with the same methods
 
 ## Third-party
 
-`vendor/zxing.min.js` is ZXing for JavaScript (@zxing/library), used for barcode scanning. Food data comes from Open Food Facts (open database, ODbL).
+`vendor/zxing-wasm-reader.js` and `vendor/zxing_reader.wasm` are zxing-wasm (ZXing C++ compiled to WebAssembly, MIT), used for barcode scanning. Food data comes from Open Food Facts (open database, ODbL).
