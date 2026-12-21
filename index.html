@@ -181,6 +181,7 @@ button.wb{border:0;background:transparent;padding:0;font:inherit;color:inherit}
 .back{color:var(--brand);text-decoration:none;font-weight:600;font-size:15px;margin-bottom:-6px}
 .nrc{flex-wrap:nowrap}.nrc .fld{flex:1}
 body.onb #menu-btn{display:none}
+.grid3[hidden]{display:none}
 .onb-dots{display:flex;gap:6px;margin:4px 0 2px}.onb-dots i{flex:1;height:5px;border-radius:3px;background:var(--fill)}.onb-dots i.on{background:var(--brand)}
 .onb-nav{display:flex;gap:10px;margin-top:18px}.onb-nav .btn{flex:1}.onb-big{font-size:44px;font-weight:800;line-height:1;color:var(--brand)}
 .rtop{display:flex}.rtop a{flex:1;text-align:center;text-decoration:none}
@@ -389,7 +390,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.143140';
+const APP_VERSION='20261221.143622';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1188,15 +1189,22 @@ function fCreate(code){fs={mode:'create',meal:fs.meal||mealNow(),code:code||''};
  <label class="fld">Calories per serving<input id="fc-k" inputmode="decimal" required></label>
  <div class="grid3"><label class="fld">Protein g<input id="fc-p" inputmode="decimal"></label><label class="fld">Carbs g<input id="fc-c" inputmode="decimal"></label><label class="fld">Fat g<input id="fc-f" inputmode="decimal"></label></div>
  <button class="btn acc big" type="submit">Save food</button></form>`,'Create a food')}
-function fGoals(){const G=fgoals(),bw=lastBW();fs={mode:'goals'};
+let fgPm=true;
+function fGoals(){const G=fgoals(),bw=lastBW();fs={mode:'goals'};fgPm=G.pm!==0;const m=G.p*4+G.c*4+G.f*9||1;
+ const q=G.pct||{p:Math.round(G.p*400/m),c:Math.round(G.c*400/m),f:0};if(!G.pct)q.f=100-q.p-q.c;
  fopen(`<form id="fgoal" class="fform"><label class="fld">Calories per day<input id="fg-k" inputmode="numeric" value="${G.k}" required></label>
- <div class="grid3"><label class="fld">Protein g<input id="fg-p" inputmode="numeric" value="${G.p}"></label><label class="fld">Carbs g<input id="fg-c" inputmode="numeric" value="${G.c}"></label><label class="fld">Fat g<input id="fg-f" inputmode="numeric" value="${G.f}"></label></div>
+ <div class="seg" role="group" aria-label="Set macros by"><button type="button" data-fa="fgpm" data-v="1" aria-pressed="${fgPm}">By percent</button><button type="button" data-fa="fgpm" data-v="0" aria-pressed="${!fgPm}">By grams</button></div>
+ <div class="grid3" id="fg-pc" ${fgPm?'':'hidden'}><label class="fld">Protein %<input id="fg-pp" inputmode="numeric" value="${q.p}"></label><label class="fld">Carbs %<input id="fg-cp" inputmode="numeric" value="${q.c}"></label><label class="fld">Fat %<input id="fg-fp" inputmode="numeric" value="${q.f}"></label></div>
+ <div class="grid3" id="fg-gr" ${fgPm?'hidden':''}><label class="fld">Protein g<input id="fg-p" inputmode="numeric" value="${G.p}"></label><label class="fld">Carbs g<input id="fg-c" inputmode="numeric" value="${G.c}"></label><label class="fld">Fat g<input id="fg-f" inputmode="numeric" value="${G.f}"></label></div>
  <p class="note" id="fg-m" style="margin:0"></p>
  <div class="grid3"><label class="fld">Fiber g<input id="fg-fi" inputmode="numeric" value="${G.fi}"></label><label class="fld">Sugar max g<input id="fg-su" inputmode="numeric" value="${G.su}"></label><label class="fld">Sodium max mg<input id="fg-na" inputmode="numeric" value="${G.na}"></label></div>
  <label class="fld">Water glasses per day<input id="fg-w" inputmode="numeric" value="${G.w||8}"></label>
  <a class="panel tdlink" href="#tdee" data-fa="tdgo" style="margin:0"><span><b>TDEE calculator</b><small>Work out your calories from your age, height, weight and activity, then fill these in.</small></span><span class="wmore">›</span></a>
  <button class="btn acc big" type="submit">Save goals</button></form>`,'Daily goals');fgMacro()}
-function fgMacro(){const n=id=>parseFloat($(id)?.value)||0,k=n('fg-k'),p=n('fg-p'),c=n('fg-c'),f=n('fg-f'),m=p*4+c*4+f*9;if(!$('fg-m'))return;
+function fgPct(){const n=id=>Math.max(0,parseFloat($(id)?.value)||0);return{p:n('fg-pp'),c:n('fg-cp'),f:n('fg-fp')}}
+function fgMacro(){const n=id=>parseFloat($(id)?.value)||0,k=n('fg-k');if(!$('fg-m'))return;
+ if(fgPm){const q=fgPct(),t=q.p+q.c+q.f,M=splitMac(k,q);$('fg-m').style.color=t===100?'':'var(--bad)';$('fg-m').innerHTML=t===100?`That's <b>${M.p} g</b> protein · <b>${M.c} g</b> carbs · <b>${M.f} g</b> fat a day.`:`Adds up to ${r0(t)}%. Make it 100%.`;return}
+ $('fg-m').style.color='';const p=n('fg-p'),c=n('fg-c'),f=n('fg-f'),m=p*4+c*4+f*9;
  $('fg-m').textContent=m?`Macros add up to ${kc(m)} cal: protein ${r0(p*4/m*100)}%, carbs ${r0(c*4/m*100)}%, fat ${r0(f*9/m*100)}%.${Math.abs(m-k)>k*.06?' That differs from your calorie goal.':''}`:''}
 function fLibUse(food,e){if(!food||!food.id)return;const id=food.id,old=FLIB[id];
  const f=Object.assign({},old||food,{serv:Object.assign({},(old||food).serv,food.serv),n:((old&&old.n)||0)+1,last:Date.now()},e?{lu:e.u||'s',lq:e.q}:{});delete f.lib;FLIB[id]=f;save('foods',f)}
@@ -1259,6 +1267,10 @@ function foodInit(){
   if(a==='more'){fs.more=(fs.more||6)+6;fresults();return}
   if(a==='relook'){fLookup(t.dataset.c);return}
   if(a==='qmeal'){fs.meal=t.dataset.m;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  if(a==='fgpm'){const on=t.dataset.v==='1';if(on===fgPm)return;const k=parseFloat($('fg-k').value)||0,n=id=>parseFloat($(id).value)||0;
+   if(on){const m=n('fg-p')*4+n('fg-c')*4+n('fg-f')*9;if(m){const p=Math.round(n('fg-p')*400/m),c=Math.round(n('fg-c')*400/m);$('fg-pp').value=p;$('fg-cp').value=c;$('fg-fp').value=100-p-c}}
+   else{const M=splitMac(k,fgPct());$('fg-p').value=M.p;$('fg-c').value=M.c;$('fg-f').value=M.f}
+   fgPm=on;$('fg-pc').hidden=!on;$('fg-gr').hidden=on;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));fgMacro();return}
   if(a==='gs'){const s=fsuggest(t.dataset.g);['k','p','c','f'].forEach(k=>$('fg-'+k).value=s[k]);t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));fgMacro();return}
   if(fs.mode!=='detail')return;const e=fs.e;
   if(a==='qd'||a==='qu'){const u=e.u||'s',st=USTEP[u]||.5;e.q=Math.max(0,uRound(e.q+(a==='qu'?st:-st),u));$('fqty').value=e.q;$('fnut').innerHTML=fnutHTML(ftot([e]));return}
@@ -1270,7 +1282,7 @@ function foodInit(){
  document.addEventListener('input',ev=>{const t=ev.target;
   if(t.id==='fq'){fquery(t.value);return}
   if(t.id==='fqty'&&fs.mode==='detail'){const v=pnum(t.value);fs.e.q=isFinite(v)&&v>=0?v:0;$('fnut').innerHTML=fnutHTML(ftot([fs.e]));return}
-  if(/^fg-[kpcf]$/.test(t.id))fgMacro()});
+  if(/^fg-([kpcf]|[pcf]p)$/.test(t.id))fgMacro()});
  document.addEventListener('submit',ev=>{const f=ev.target;
   if(f.id==='fq-f'){ev.preventDefault();$('fq').blur();return}
   if(f.id==='fvol'){ev.preventDefault();const v=pnum(String($('fvol-q').value).replace('½','1/2').replace('¼','1/4').replace('¾','3/4'));if(!(v>0))return;const ml=v*VU[$('fvol-u').value];
@@ -1281,7 +1293,9 @@ function foodInit(){
   if(f.id==='fcreate'){ev.preventDefault();const name=$('fc-n').value.trim(),k=fnum('fc-k');if(!name||!$('fc-k').value.trim())return;const g=fnum('fc-g');
    const food={id:fs.code?'bc'+fs.code:'my'+Date.now().toString(36),code:fs.code,name,brand:$('fc-b').value.trim(),serv:{l:$('fc-s').value.trim()||'1 serving',g:g||null},per:{k,p:fnum('fc-p'),c:fnum('fc-c'),f:fnum('fc-f')},mine:true,n:0,last:Date.now()};
    FLIB[food.id]=food;save('foods',food,0);const meal=fs.meal;fs.meal=meal;fDetail(food);return}
-  if(f.id==='fgoal'){ev.preventDefault();const k=fnum('fg-k');if(!k)return;S.food={k:r0(k),p:r0(fnum('fg-p')),c:r0(fnum('fg-c')),f:r0(fnum('fg-f')),w:Math.max(1,Math.min(20,r0(fnum('fg-w'))||8)),fi:r0(fnum('fg-fi'))||Math.round(k/1000*14),su:r0(fnum('fg-su'))||50,na:r0(fnum('fg-na'))||2300};saveS();fclose();if(view==='food')renderFood();else route()}});
+  if(f.id==='fgoal'){ev.preventDefault();const k=fnum('fg-k');if(!k)return;let mac={p:r0(fnum('fg-p')),c:r0(fnum('fg-c')),f:r0(fnum('fg-f')),pm:0};
+   if(fgPm){const q=fgPct();if(q.p+q.c+q.f!==100){$('fg-m').textContent='Make your percentages add up to 100% to save.';$('fg-m').style.color='var(--bad)';return}const M=splitMac(k,q);mac={p:M.p,c:M.c,f:M.f,pm:1,pct:q}}
+   S.food={k:r0(k),...mac,w:Math.max(1,Math.min(20,r0(fnum('fg-w'))||8)),fi:r0(fnum('fg-fi'))||Math.round(k/1000*14),su:r0(fnum('fg-su'))||50,na:r0(fnum('fg-na'))||2300};saveS();fclose();if(view==='food')renderFood();else route()}});
  $('fsheet-x').addEventListener('click',fclose);$('fsheet').addEventListener('click',e=>{if(e.target.id==='fsheet')fclose()});
  $('scan-x').addEventListener('click',scanStop);
  $('scan-p').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';scanPhoto(f)});
@@ -1376,8 +1390,11 @@ function tdeeLogs(){const end=today(),start=addD(end,-27),days=[];for(let d=star
  const avg=days.reduce((a,x)=>a+x,0)/days.length,ch=slope*span,t=Math.round(avg-slope*3500);
  return{tdee:t,avg:Math.round(avg),ch:Math.round(ch*10)/10,span:Math.round(span),n:days.length}}
 function goalCal(base,d,sex){const raw=Math.round((base+d)/50)*50,min=sex==='f'?1200:1500;return{k:Math.max(raw,min),floored:raw<min,min}}
-const MSTY=[['bal','Balanced','0.9 g protein per lb · 30% fat',.9,.30],['ath','More carbs','For heavy training and match days · 0.8 g/lb · 25% fat',.8,.25],['hp','High protein','1 g per lb · 25% fat',1,.25],['low','Lower carb','1 g per lb · 40% fat',1,.40]];
-function macrosFor(k,lb,goal,sty,bf){const st=MSTY.find(x=>x[0]===sty)||MSTY[0],cut=goal<0;
+const MSTY=[['cus','My own split','Set protein, carbs and fat as percentages, like 35 / 30 / 35',0,0],['bal','Balanced','0.9 g protein per lb · 30% fat',.9,.30],['ath','More carbs','For heavy training and match days · 0.8 g/lb · 25% fat',.8,.25],['hp','High protein','1 g per lb · 25% fat',1,.25],['low','Lower carb','1 g per lb · 40% fat',1,.40]];
+const pctOf=P=>{const n=v=>Math.max(0,+v||0),o={p:n(P&&P.pp),c:n(P&&P.cp),f:n(P&&P.fp)};return o.p+o.c+o.f?o:{p:35,c:30,f:35}};
+function splitMac(k,q){const t=q.p+q.c+q.f||100,p=Math.round(k*q.p/t/4),c=Math.round(k*q.c/t/4),f=Math.round(k*q.f/t/9);return{k,p,c,f,pp:Math.round(q.p/t*100),cp:Math.round(q.c/t*100),fp:Math.round(q.f/t*100)}}
+const pctField=(pre,P,on)=>{const q=pctOf(P),tot=q.p+q.c+q.f;return `<div class="grid3">${[['pp','Protein %',q.p],['cp','Carbs %',q.c],['fp','Fat %',q.f]].map(([id,l,v])=>`<label class="fld">${l}<input id="${pre}-${id}" inputmode="numeric" value="${v}"></label>`).join('')}</div><p class="note pctn" id="${pre}-pt" style="margin:6px 0 0;${tot===100?'':'color:var(--bad)'}">${tot===100?'Adds up to 100%.':`Adds up to ${tot}%. Make it 100%.`}</p>`};
+function macrosFor(k,lb,goal,sty,bf,P){if(sty==='cus')return Object.assign(splitMac(k,pctOf(P||S.prof)),{st:MSTY[0]});const st=MSTY.find(x=>x[0]===sty)||MSTY[1],cut=goal<0;
  const basis=bf>3&&bf<60?lb*(1-bf/100)*1.15:lb;           // with body fat: per lb of lean mass
  let p=Math.round(basis*(st[3]+(cut?.1:0)));p=Math.min(p,Math.round(k*.4/4));
  const f=Math.round(k*st[4]/9),c=Math.max(0,Math.round((k-p*4-f*9)/4));return{k,p,c,f,pp:Math.round(p*400/k),cp:Math.round(c*400/k),fp:Math.round(f*900/k),st}}
@@ -1390,7 +1407,7 @@ function renderTdee(){const P=prof(),bw=lastBW();
   <div class="row" style="flex-wrap:nowrap">${inp('lb','Weight lb',P.lb||'',bw?String(bw):'lb',1)}${inp('bf','Body fat % (optional)',P.bf,'',1.3)}</div>
   ${bw?`<p class="note" style="margin:-4px 0 0">Leave weight empty to use your latest weigh-in, ${bw} lb.</p>`:''}</div><div id="td-out"></div>`;tdOut()}
 function tdPlan(P){P=P||prof();const R=tdeeCalc(P),L=tdeeLogs(),useL=P.src==='l'&&L.tdee,base=useL?L.tdee:R&&R.tdee,G=GOALS.find(g=>g[0]===P.goal)||GOALS.find(g=>g[0]==='keep'),lb=+P.lb||lastBW()||180;
- const C=base?goalCal(base,G[1],P.sex):null,M=C?macrosFor(C.k,lb,G[1],P.sty,+P.bf):null;return{P,R,L,useL,base,G,C,M,lb}}
+ const C=base?goalCal(base,G[1],P.sex):null,M=C?macrosFor(C.k,lb,G[1],P.sty,+P.bf,P):null;return{P,R,L,useL,base,G,C,M,lb}}
 function tdOut(){const{P,R,L,base,G,C,M}=tdPlan(),bw=lastBW();
  $('td-out').innerHTML=`<h5 class="sh">Activity</h5><div class="picks">${ACTS.map(([id,m,t,d])=>`<button class="pick" data-td="act" data-v="${id}" aria-current="${P.act===id}"><b>${t}</b> <span class="note">×${m}</span><small>${d}</small></button>`).join('')}</div>
  <p class="note" style="margin:8px 4px 0">Your plan is 5 workouts a week plus golf and tennis, which is usually Very active.</p>
@@ -1399,14 +1416,15 @@ function tdOut(){const{P,R,L,base,G,C,M}=tdPlan(),bw=lastBW();
   <p class="note" style="margin:6px 0 0">${L.tdee?`From logs: you averaged ${kc(L.avg)} cal over ${L.n} logged days while your weight trend moved ${L.ch>0?"+":""}${L.ch} lb over ${L.span} days. Once you log consistently, this is the most accurate number.`:esc(L.need)}</p>
   ${L.tdee?`<div class="seg" role="group" aria-label="Base on" style="margin-top:10px"><button data-td="src" data-v="f" aria-pressed="${P.src!=='l'}">Use formula</button><button data-td="src" data-v="l" aria-pressed="${P.src==='l'}">Use my logs</button></div>`:''}</div>
  <h5 class="sh">Goal</h5><div class="picks">${GOALS.map(([id,d,t])=>`<button class="pick" data-td="goal" data-v="${id}" aria-current="${P.goal===id}"><b>${t}</b>${base?` <span class="note">${kc(goalCal(base,d,P.sex).k)} cal</span>`:''}<small>${d?`${d>0?'+':'−'}${kc(Math.abs(d))} cal a day from your TDEE`:'Eat at your TDEE'}${d<=-1000?' · aggressive, best for a few weeks at a time':''}</small></button>`).join('')}</div>
- ${M?`<h5 class="sh">Macro style</h5><div class="picks">${MSTY.map(([id,t,d])=>`<button class="pick" data-td="sty" data-v="${id}" aria-current="${P.sty===id}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
- <div class="panel"><div class="nstat nstat4" style="margin:0"><div><span>Calories</span><b>${kc(M.k)}</b><small>a day</small></div><div><span>Protein</span><b style="color:var(--brand)">${M.p} g</b><small>${M.pp}%</small></div><div><span>Carbs</span><b style="color:var(--acc2)">${M.c} g</b><small>${M.cp}%</small></div><div><span>Fat</span><b style="color:var(--ortx)">${M.f} g</b><small>${M.fp}%</small></div></div>
-  ${C.floored?`<p class="note" style="margin:10px 0 0;color:var(--ortx)">Raised to ${kc(C.min)} cal, the lowest that's sensible without medical supervision. You'll lose a bit slower than the goal says.</p>`:G[1]<0&&-G[1]>base*.25?`<p class="note" style="margin:10px 0 0;color:var(--ortx)">That's a cut of more than a quarter of what you burn. Expect lifts to stall; keep protein high and watch recovery.</p>`:''}
-  <p class="note" style="margin:10px 0 0">Protein is set per pound of ${+P.bf>3?'lean body mass':'body weight'}${G[1]<0?', plus 0.1 g/lb while cutting to protect muscle':''}. Fat is a share of calories, and carbs fill the rest to fuel training. Percentages are of calories.</p>
-  <button class="btn acc big" data-td="use" style="margin-top:14px">Use as my daily goals</button><p class="note" id="td-msg" style="margin:8px 0 0;text-align:center"></p></div>`:''}`}
+ ${M?`<h5 class="sh">Macro style</h5><div class="picks">${MSTY.map(([id,t,d])=>`<button class="pick" data-td="sty" data-v="${id}" aria-current="${P.sty===id}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>${P.sty==='cus'?pctField('td',P):''}
+ <div id="td-mac">${tdMac()}</div>`:''}`}
 /* ---------- first-run setup (new accounts) ---------- */
 let onbStep=0,pullOK=false;
 const needSetup=()=>store.mode==='cloud'&&pullOK&&!S.onb&&!(S.food&&S.food.k);
+function tdMac(){const{P,G,C,M,base}=tdPlan();if(!M)return'';return `<div class="panel"><div class="nstat nstat4" style="margin:0"><div><span>Calories</span><b>${kc(M.k)}</b><small>a day</small></div><div><span>Protein</span><b style="color:var(--brand)">${M.p} g</b><small>${M.pp}%</small></div><div><span>Carbs</span><b style="color:var(--acc2)">${M.c} g</b><small>${M.cp}%</small></div><div><span>Fat</span><b style="color:var(--ortx)">${M.f} g</b><small>${M.fp}%</small></div></div>
+  ${C.floored?`<p class="note" style="margin:10px 0 0;color:var(--ortx)">Raised to ${kc(C.min)} cal, the lowest that's sensible without medical supervision. You'll lose a bit slower than the goal says.</p>`:G[1]<0&&-G[1]>base*.25?`<p class="note" style="margin:10px 0 0;color:var(--ortx)">That's a cut of more than a quarter of what you burn. Expect lifts to stall; keep protein high and watch recovery.</p>`:''}
+  <p class="note" style="margin:10px 0 0">${P.sty==='cus'?'Calories split by your percentages. Protein and carbs have 4 calories per gram, fat has 9.':`Protein is set per pound of ${+P.bf>3?'lean body mass':'body weight'}${G[1]<0?', plus 0.1 g/lb while cutting to protect muscle':''}. Fat is a share of calories, and carbs fill the rest to fuel training. Percentages are of calories.`}</p>
+  <button class="btn acc big" data-td="use" style="margin-top:14px">Use as my daily goals</button><p class="note" id="td-msg" style="margin:8px 0 0;text-align:center"></p></div>`}
 function renderSetup(){const P=prof(),st=onbStep,first=AUTH&&AUTH.name?AUTH.name.split(' ')[0]:'',bw=lastBW();
  const inp=(id,lbl,v,ph,w)=>`<label class="fld" style="flex:${w||1}">${lbl}<input id="ob-${id}" inputmode="decimal" value="${esc(v||'')}" placeholder="${ph}"></label>`;
  const pick=(k,id,t,sub,on)=>`<button class="pick" data-ob="${k}" data-v="${id}" aria-current="${on}"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</button>`;
@@ -1421,8 +1439,8 @@ function renderSetup(){const P=prof(),st=onbStep,first=AUTH&&AUTH.name?AUTH.name
   <div class="picks" style="margin-top:14px">${ACTS.map(([id,m,t,d])=>pick('act',id,t,d,P.act===id)).join('')}</div><p class="note" style="margin:8px 4px 0">This app's plan is 5 workouts a week. With golf or tennis on top, that's usually Very active.</p>`;
  else{const{R,C,M,G}=tdPlan(P);
   h=`<h2>Your daily goals</h2><div class="panel" style="text-align:center"><p class="note" style="margin:0 0 6px">You burn about</p><div class="onb-big">${kc(R.tdee)}</div><p class="note" style="margin:6px 0 0">calories a day (TDEE). To ${esc(G[2].toLowerCase())}, eat <b style="color:var(--ink)">${kc(C.k)}</b>.</p></div>
-  <h5 class="sh">Macro style</h5><div class="picks">${MSTY.map(([id,t,d])=>pick('sty',id,t,d,P.sty===id)).join('')}</div>
-  <div class="panel"><div class="nstat nstat4" style="margin:0"><div><span>Calories</span><b>${kc(M.k)}</b><small>a day</small></div><div><span>Protein</span><b style="color:var(--brand)">${M.p} g</b><small>${M.pp}%</small></div><div><span>Carbs</span><b style="color:var(--acc2)">${M.c} g</b><small>${M.cp}%</small></div><div><span>Fat</span><b style="color:var(--ortx)">${M.f} g</b><small>${M.fp}%</small></div></div>
+  <h5 class="sh">Macro style</h5><div class="picks">${MSTY.map(([id,t,d])=>pick('sty',id,t,d,P.sty===id)).join('')}</div>${P.sty==='cus'?pctField('ob',P):''}
+  <div class="panel" id="ob-mac"><div class="nstat nstat4" style="margin:0"><div><span>Calories</span><b>${kc(M.k)}</b><small>a day</small></div><div><span>Protein</span><b style="color:var(--brand)">${M.p} g</b><small>${M.pp}%</small></div><div><span>Carbs</span><b style="color:var(--acc2)">${M.c} g</b><small>${M.cp}%</small></div><div><span>Fat</span><b style="color:var(--ortx)">${M.f} g</b><small>${M.fp}%</small></div></div>
   ${C.floored?`<p class="note" style="margin:10px 0 0;color:var(--ortx)">Raised to ${kc(C.min)} cal, the lowest that's sensible without medical supervision.</p>`:''}
   <p class="note" style="margin:10px 0 0">You can change these any time in Settings → Food.</p></div>`}
  $('app').innerHTML=`<section class="hero" style="gap:6px"><div class="onb-dots" aria-label="Step ${st+1} of 4">${[0,1,2,3].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>${h}</section>
@@ -1433,20 +1451,23 @@ function obInit(){
   if(a==='back'){onbStep=Math.max(0,onbStep-1);renderSetup();scrollTo(0,0);return}
   if(a==='next'){if(onbStep===1&&!tdeeCalc(P)){$('ob-msg').textContent='Enter your age, height and weight to continue.';return}
    if(onbStep<3){onbStep++;renderSetup();scrollTo(0,0);return}
-   const{M}=tdPlan(P);if(!M)return;S.prof=P;S.food=Object.assign({},fgoals(),M,{fi:Math.round(M.k/1000*14)});delete S.food.goal;delete S.food.st;S.onb=1;saveS();
+   const{M}=tdPlan(P);if(!M)return;if(P.sty==='cus'){const q=pctOf(P);if(q.p+q.c+q.f!==100){$('ob-msg').textContent='Make your percentages add up to 100%.';return}}S.prof=P;S.food=Object.assign({},fgoals(),M,{fi:Math.round(M.k/1000*14)},P.sty==='cus'?{pm:1,pct:pctOf(P)}:{pm:0});delete S.food.goal;delete S.food.st;S.onb=1;saveS();
    const lb=Math.round(+P.lb*10)/10,d=today();if(lb>40&&lb<700&&!BODY[d]){BODY[d]={id:d,lb,ts:Date.now()};save('body',BODY[d],0)}
    onbStep=0;location.hash='#home';route();return}
   P[a]=t.dataset.v;S.prof=P;saveS();renderSetup()});
- document.addEventListener('input',ev=>{const t=ev.target;if(view!=='setup'||!t.id||!t.id.startsWith('ob-'))return;const P=prof();P[t.id.slice(3)]=t.value.trim();S.prof=P;$('ob-msg').textContent='';clearTimeout(obInit.t);obInit.t=setTimeout(saveS,500)});
+ document.addEventListener('input',ev=>{const t=ev.target;if(view!=='setup'||!t.id||!t.id.startsWith('ob-'))return;const P=prof(),k=t.id.slice(3);P[k]=t.value.trim();S.prof=P;$('ob-msg').textContent='';clearTimeout(obInit.t);obInit.t=setTimeout(saveS,500);
+  if(['pp','cp','fp'].includes(k)){const{M}=tdPlan(P),m=$('ob-mac');pctNote('ob',P);if(M&&m){const v=m.querySelectorAll('.nstat b'),sm=m.querySelectorAll('.nstat small');v[1].textContent=M.p+' g';v[2].textContent=M.c+' g';v[3].textContent=M.f+' g';sm[1].textContent=M.pp+'%';sm[2].textContent=M.cp+'%';sm[3].textContent=M.fp+'%'}}});
 }
 obInit();
 function tdSave(){S.prof=prof();saveS()}
+function pctNote(pre,P){const q=pctOf(P),t=q.p+q.c+q.f,e=$(pre+'-pt');if(!e)return;e.textContent=t===100?'Adds up to 100%.':`Adds up to ${t}%. Make it 100%.`;e.style.color=t===100?'':'var(--bad)'}
 function tdInit(){
  document.addEventListener('click',ev=>{const t=ev.target.closest('[data-td]');if(!t)return;const a=t.dataset.td,P=prof();
   if(a==='use'){const{M}=tdPlan(P);if(!M)return;const k=M.k;
-   S.food=Object.assign({},fgoals(),M,{fi:Math.round(k/1000*14)});delete S.food.goal;saveS();$('td-msg').textContent='Saved. Your Food tab now uses these goals.';return}
+   if(P.sty==='cus'){const q=pctOf(P);if(q.p+q.c+q.f!==100){$('td-msg').textContent='Make your percentages add up to 100% first.';return}}S.food=Object.assign({},fgoals(),M,{fi:Math.round(k/1000*14)},P.sty==='cus'?{pm:1,pct:pctOf(P)}:{pm:0});delete S.food.goal;delete S.food.st;saveS();$('td-msg').textContent='Saved. Your Food tab now uses these goals.';return}
   P[a]=t.dataset.v;S.prof=P;saveS();if(a==='sex')t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));tdOut()});
- document.addEventListener('input',ev=>{const t=ev.target;if(!t.id||!t.id.startsWith('td-')||view!=='tdee')return;const P=prof();P[t.id.slice(3)]=t.value.trim();S.prof=P;clearTimeout(tdSave.t);tdSave.t=setTimeout(saveS,500);tdOut()});
+ document.addEventListener('input',ev=>{const t=ev.target;if(!t.id||!t.id.startsWith('td-')||view!=='tdee')return;const P=prof(),k=t.id.slice(3);P[k]=t.value.trim();S.prof=P;clearTimeout(tdSave.t);tdSave.t=setTimeout(saveS,500);
+  if(['pp','cp','fp'].includes(k)){$('td-mac').innerHTML=tdMac();pctNote('td',P);return}tdOut()});
 }
 
 function vvFit(){const v=window.visualViewport;document.querySelectorAll('.modal').forEach(m=>{if(!v){m.style.top='';m.style.height='';return}m.style.top=v.offsetTop+'px';m.style.height=v.height+'px';m.style.bottom='auto'})}
