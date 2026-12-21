@@ -9,15 +9,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Training">
-<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" href="splash/1290x2796.png?v=2">
-<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)" href="splash/1179x2556.png?v=2">
-<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)" href="splash/1284x2778.png?v=2">
-<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" href="splash/1170x2532.png?v=2">
-<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)" href="splash/1125x2436.png?v=2">
-<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" href="splash/828x1792.png?v=2">
-<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)" href="splash/750x1334.png?v=2">
-<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3)" href="splash/1320x2868.png?v=2">
-<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3)" href="splash/1206x2622.png?v=2">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" href="splash/1290x2796.png?v=3">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)" href="splash/1179x2556.png?v=3">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)" href="splash/1284x2778.png?v=3">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" href="splash/1170x2532.png?v=3">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)" href="splash/1125x2436.png?v=3">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" href="splash/828x1792.png?v=3">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)" href="splash/750x1334.png?v=3">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3)" href="splash/1320x2868.png?v=3">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3)" href="splash/1206x2622.png?v=3">
 <meta name="description" content="Golf and tennis strength training log.">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
@@ -48,8 +48,8 @@ button,a,label{-webkit-tap-highlight-color:transparent}
 main .wrap{padding-block:14px calc(120px + env(safe-area-inset-bottom,0px))}
 
 /* ---------- splash ---------- */
-#splash{position:fixed;inset:0;z-index:20;background:#fff;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .35s ease}
-#splash svg{width:132px;height:132px}
+#splash{position:fixed;inset:0;z-index:20;background:#fff;transition:opacity .35s ease}
+#splash svg{position:absolute;left:50%;top:50%;width:132px;height:132px;margin:-66px 0 0 -66px}
 #splash b{font:600 20px var(--f);color:#2b1f6e;letter-spacing:-.01em}
 #splash.out{opacity:0;pointer-events:none}
 /* ---------- top bar ---------- */
@@ -370,7 +370,7 @@ tr:last-child td{border-bottom:0}
   <rect x="356" y="430" width="50" height="164" rx="14" fill="url(#sg)"/><rect x="618" y="430" width="50" height="164" rx="14" fill="url(#sg)"/>
   <path d="M381 452V572M643 452V572" stroke="#fff" stroke-opacity="0.6000000000000001" stroke-width="8" stroke-linecap="round"/>
   <rect x="398" y="474" width="228" height="76" rx="20" fill="url(#sg)"/>
-  <path d="M446 492V532M468 492V532M490 492V532M512 492V532M534 492V532M556 492V532M578 492V532" stroke="#fff" stroke-opacity="0.75" stroke-width="9" stroke-linecap="round"/></g></svg><b>Training log</b></div>
+  <path d="M446 492V532M468 492V532M490 492V532M512 492V532M534 492V532M556 492V532M578 492V532" stroke="#fff" stroke-opacity="0.75" stroke-width="9" stroke-linecap="round"/></g></svg></div>
 <div id="auth" hidden><div class="au-box">
  <img src="icon-192-v2.png" alt="" class="au-logo"><h1>Training log</h1><p class="note" id="au-sub"></p>
  <div class="seg au-tabs" id="au-tabs" role="group" aria-label="Account"><button type="button" data-au="in">Sign in</button><button type="button" data-au="up">Create account</button></div>
@@ -402,7 +402,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.150033';
+const APP_VERSION='20261221.150432';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -631,13 +631,14 @@ rec:{s:'Rest',t:'Play day or recovery',why:'Weekend: play golf or tennis, or do 
  warm:['Easy walk or bike, 3 min'],cool:'Anything that feels tight',
  b:[{k:'D',t:'Mobility flow',min:12,s:[['m9090'],['openbook'],['wgs'],['couch'],['walk']]}]}
 };
-const GOALS_T=[['golf','Golf'],['tennis','Tennis'],['pickle','Pickleball'],['muscle','Build muscle'],['strength','Get stronger'],['lose','Lose weight'],['fit','General fitness']];
+const GOALS_T=[['fit','Health'],['strength','Strength'],['muscle','Muscle'],['athletic','Athleticism'],['lose','Lose weight'],['endure','Endurance'],['golf','Golf'],['tennis','Tennis'],['pickle','Pickleball']];
+const GDESC={fit:'Feel good, move well, stay healthy for the long run',strength:'Lift heavier: squat, bench, deadlift and press',muscle:'Add size with more sets in the 8 to 12 rep range',athletic:'Speed, power, agility and jumping',lose:'Lose fat while keeping muscle, with conditioning finishers',endure:'Better conditioning and work capacity',golf:'Rotational power, hip and thoracic mobility, swing speed',tennis:'Footwork, first-step speed, shoulder health',pickle:'Quick feet, lateral movement, shoulder and elbow health'};
 const LVLS=[['new','New to lifting','Under a year, or coming back after a long break',.7],['some','Some experience','Lift fairly regularly',1],['exp','Experienced','Years of consistent lifting',1.25]];
 const SCHED={sport:{5:['mon','tue','wed','thu','fri'],4:['mon','tue','thu','fri'],3:['mon','tue','fri']},muscle:{5:['mu_up','mu_lo','mu_up2','mu_lo2','mu_arms'],4:['mu_up','mu_lo','mu_up2','mu_lo2'],3:['mu_up','mu_lo','mu_full']},
  strength:{5:['st_sq','st_bp','st_dl','st_ohp','st_full'],4:['st_sq','st_bp','st_dl','st_ohp'],3:['st_sq','st_bp','st_dl']},lean:{5:['ln_a','ln_b','ln_c','ln_a','ln_b'],4:['ln_a','ln_b','ln_c','ln_a'],3:['ln_a','ln_b','ln_c']}};
 const WDAYS={5:[1,2,3,4,5],4:[1,2,4,5],3:[1,3,5]};
 function tplan(){const P=Object.assign({goals:['golf','tennis'],days:5,lvl:'some'},S.plan||{});P.days=[3,4,5].includes(+P.days)?+P.days:5;
- const g=P.goals,sport=g.some(x=>['golf','tennis','pickle'].includes(x));P.prog=sport?'sport':g.includes('strength')?'strength':g.includes('muscle')?'muscle':'lean';
+ const g=P.goals,sport=g.some(x=>['golf','tennis','pickle','athletic'].includes(x));P.prog=sport?'sport':g.includes('strength')?'strength':g.includes('muscle')?'muscle':'lean';
  P.golfOnly=g.includes('golf')&&!g.includes('tennis')&&!g.includes('pickle');return P}
 function weekKeys(){const P=tplan(),ks=SCHED[P.prog][P.days].map(k=>k==='wed'&&P.golfOnly?'gwed':k),wd=WDAYS[P.days],out=Array(7).fill('rec');wd.forEach((d,i)=>out[d]=ks[i]);return out}
 const DNAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1588,11 +1589,13 @@ function obInit(){
 }
 obInit();
 function trainHTML(part){const P=tplan(),g=P.goals;
- const goals=`<h5 class="sh">What are you training for?</h5><p class="note" style="margin:-4px 4px 8px">Pick everything that applies.</p><div class="picks">${GOALS_T.map(([id,t])=>`<button class="pick" data-tq="goal" data-v="${id}" aria-current="${g.includes(id)}"><b>${g.includes(id)?'✓ ':''}${t}</b><small>${{golf:'Rotational power, hip and thoracic mobility, swing speed',tennis:'Footwork, first-step speed, shoulder health, rotational power',pickle:'Quick feet, lateral movement, shoulder and elbow health',muscle:'More size: higher-rep lifting and more sets',strength:'Heavier lifts: squat, bench, deadlift and press',lose:'Keep muscle while losing fat, with conditioning finishers',fit:'Full-body strength and cardio for feeling good'}[id]}</small></button>`).join('')}</div>
+ const gb=([id,t])=>`<button class="pick" data-tq="goal" data-v="${id}" aria-current="${g.includes(id)}"><b>${g.includes(id)?'✓ ':''}${t}</b><small>${GDESC[id]}</small></button>`;
+ const goals=`<h5 class="sh">What are your goals?</h5><p class="note" style="margin:-4px 4px 8px">Pick as many as you like.</p><div class="picks">${GOALS_T.slice(0,6).map(gb).join('')}</div>
+  <h5 class="sh">Sports <span style="font-weight:400">(optional)</span></h5><div class="picks">${GOALS_T.slice(6).map(gb).join('')}</div>
   <h5 class="sh">Days a week</h5><div class="seg" role="group" aria-label="Days a week">${[3,4,5].map(d=>`<button data-tq="days" data-v="${d}" aria-pressed="${P.days===d}">${d} days</button>`).join('')}</div>`;
  const lvl=`<h5 class="sh">How much have you lifted?</h5><div class="picks">${LVLS.map(([id,t,d])=>`<button class="pick" data-tq="lvl" data-v="${id}" aria-current="${P.lvl===id}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
   <p class="note" style="margin:8px 4px 0">Sets your starting weights. They adjust as you log.</p>`;
- const wk=weekKeys(),prev=`<h5 class="sh">Your week</h5><div class="panel" style="margin-top:0;display:grid;gap:8px">${[1,2,3,4,5,6,0].filter(i=>wk[i]!=='rec').map(i=>`<div class="row" style="flex-wrap:nowrap"><b style="width:40px;flex:none">${DNAMES[i]}</b><span>${esc(DAYS[wk[i]].t)}</span></div>`).join('')}<p class="note" style="margin:4px 0 0">${{sport:'Built for '+esc(goalLabel().toLowerCase())+': strength, rotational power'+(P.golfOnly?', mobility':', speed')+' and joint health.',muscle:'Built to add muscle: more sets in the 8 to 12 rep range.',strength:'Built to get stronger: heavy main lifts in the 3 to 6 rep range.',lean:'Built to lose fat and get fit: full-body lifting plus conditioning.'}[P.prog]}</p></div>`;
+ const wk=weekKeys(),prev=`<h5 class="sh">Your week</h5><div class="panel" style="margin-top:0;display:grid;gap:8px">${[1,2,3,4,5,6,0].filter(i=>wk[i]!=='rec').map(i=>`<div class="row" style="flex-wrap:nowrap"><b style="width:40px;flex:none">${DNAMES[i]}</b><span>${esc(DAYS[wk[i]].t)}</span></div>`).join('')}<p class="note" style="margin:4px 0 0">${{sport:(g.some(x=>['golf','tennis','pickle'].includes(x))?'Built for your sport: strength, rotational power'+(P.golfOnly?', mobility':', speed')+' and joint health.':'Built for athleticism: strength, power, speed and agility.'),muscle:'Built to add muscle: more sets in the 8 to 12 rep range.',strength:'Built to get stronger: heavy main lifts in the 3 to 6 rep range.',lean:(g.includes('lose')?'Built to lose fat and keep muscle: full-body lifting plus conditioning.':'Built for health and fitness: full-body lifting plus conditioning.')}[P.prog]}</p></div>`;
  return part===0?goals:part===1?lvl+prev:goals+lvl+prev}
 function renderProgram(){$('app').innerHTML=`<section class="hero"><a class="back" href="#plan">‹ Plan</a><h2>Training goals</h2><p class="note" style="margin:0;font-size:15px">Your workouts are built from these. Changes apply from your next workout.</p></section>${trainHTML(2)}<button class="btn acc big" data-tq="ok" style="margin-top:16px;width:100%">Save</button><p class="note" id="tq-msg" style="margin:10px 4px 0;text-align:center"></p>`}
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tq]');if(!t||!['setup','program'].includes(view))return;const P=tplan(),a=t.dataset.tq,v=t.dataset.v;
