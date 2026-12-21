@@ -51,7 +51,7 @@ button,a,label{-webkit-tap-highlight-color:transparent}
 main .wrap{padding-block:14px calc(120px + env(safe-area-inset-bottom,0px))}
 
 /* ---------- splash ---------- */
-#splash{position:fixed;inset:0;z-index:20;background:#fff;transition:opacity .35s ease}
+#splash{position:fixed;inset:0;min-height:100lvh;z-index:20;background:#fff;transition:opacity .35s ease}
 #splash svg{position:absolute;left:50%;top:50%;width:132px;height:132px;margin:-66px 0 0 -66px}
 #splash b{font:600 20px var(--f);color:#2b1f6e;letter-spacing:-.01em}
 #splash.out{opacity:0;pointer-events:none}
@@ -386,7 +386,7 @@ tr:last-child td{border-bottom:0}
   <rect x="356" y="430" width="50" height="164" rx="14" fill="url(#sg)"/><rect x="618" y="430" width="50" height="164" rx="14" fill="url(#sg)"/>
   <path d="M381 452V572M643 452V572" stroke="#fff" stroke-opacity="0.6000000000000001" stroke-width="8" stroke-linecap="round"/>
   <rect x="398" y="474" width="228" height="76" rx="20" fill="url(#sg)"/>
-  <path d="M446 492V532M468 492V532M490 492V532M512 492V532M534 492V532M556 492V532M578 492V532" stroke="#fff" stroke-opacity="0.75" stroke-width="9" stroke-linecap="round"/></g></svg></div>
+  <path d="M446 492V532M468 492V532M490 492V532M512 492V532M534 492V532M556 492V532M578 492V532" stroke="#fff" stroke-opacity="0.75" stroke-width="9" stroke-linecap="round"/></g></svg></div><script>(function(){var s=document.getElementById("splash"),h=Math.max(screen.height||0,innerHeight||0);if(s&&h){s.style.bottom="auto";s.style.height=h+"px"}})()</script>
 <div id="auth" hidden><div class="au-box">
  <img src="icon-192-v2.png" alt="" class="au-logo"><h1>Training log</h1><p class="note" id="au-sub"></p>
  <div class="seg au-tabs" id="au-tabs" role="group" aria-label="Account"><button type="button" data-au="in">Sign in</button><button type="button" data-au="up">Create account</button></div>
@@ -418,7 +418,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.161014';
+const APP_VERSION='20261221.161323';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
