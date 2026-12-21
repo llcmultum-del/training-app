@@ -187,6 +187,8 @@ body.onb #menu-btn{display:none}
 .pday summary b{width:38px;flex:none}.pday summary span{flex:1;min-width:0}.pday summary .lgd{flex:none}
 .pday summary i{width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 4px 0;transition:transform .2s;flex:none}
 .pday[open] summary i{transform:rotate(225deg);margin-top:4px}.pday[open]{padding-bottom:12px}
+.mtags{display:flex;flex-wrap:wrap;gap:6px}.mtags span{background:var(--fill);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.mil{margin:4px 0 0;padding-left:20px;font-size:15px;line-height:1.5}.mi summary span{display:block}
 .pill.pl{background:var(--fill);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
 
 .grid3[hidden]{display:none}
@@ -402,7 +404,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.150432';
+const APP_VERSION='20261221.150534';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1094,8 +1096,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 document.addEventListener('click',e=>{if(menu.classList.contains('on')&&e.target.isConnected&&!e.target.closest('header.top'))setMenu(false)});
 
 /* ---------- routing + events ---------- */
-const VIEWS={setup:renderSetup,program:renderProgram,home:renderHome,food:renderFood,nutrition:renderNutrition,tdee:renderTdee,settings:renderSettings,today:renderToday,history:renderHistory,lifts:renderLifts,time:renderTime,weight:renderWeight,plan:renderPlan};
-function route(){if(needSetup()){view='setup';document.body.classList.add('onb');$('vname').textContent='Setup';document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current','false'));scrollTo(0,0);renderSetup();return}document.body.classList.remove('onb');let h=location.hash.slice(1);if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts','nutrition'].includes(view)?'reports':view==='tdee'?'food':view==='program'?'plan':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',food:'Food',today:'Workout',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];if(view==='plan')planSel=null;if(view==='food')fdate=null;scrollTo(0,0);if(view==='today'&&!cur)openSession(today(),dayOf(today()));VIEWS[view]()}
+const VIEWS={meals:renderMeals,setup:renderSetup,program:renderProgram,home:renderHome,food:renderFood,nutrition:renderNutrition,tdee:renderTdee,settings:renderSettings,today:renderToday,history:renderHistory,lifts:renderLifts,time:renderTime,weight:renderWeight,plan:renderPlan};
+function route(){if(needSetup()){view='setup';document.body.classList.add('onb');$('vname').textContent='Setup';document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current','false'));scrollTo(0,0);renderSetup();return}document.body.classList.remove('onb');let h=location.hash.slice(1);if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts','nutrition'].includes(view)?'reports':['tdee','meals'].includes(view)?'food':view==='program'?'plan':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',food:'Food',today:'Workout',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];if(view==='plan')planSel=null;if(view==='food')fdate=null;scrollTo(0,0);if(view==='today'&&!cur)openSession(today(),dayOf(today()));VIEWS[view]()}
 addEventListener('hashchange',route);
 let lastW=0,ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lastW)return;lastW=w;if(['lifts','weight','time','nutrition'].includes(view))VIEWS[view]()});
 let confirmCb=null;function ask(t,cb){$('modal-t').textContent=t;confirmCb=cb;$('modal').classList.add('on');$('modal-yes').focus()}
@@ -1255,6 +1257,7 @@ function renderFood(){if(!fdate)fdate=today();const D=fday(fdate),G=fgoals(),T=f
   ${D.items.length?`<p class="note" style="margin:0;grid-column:1/-1">Fiber ${r0(T.fi)} g · Sugar ${r0(T.su)} g · Sodium ${kc(T.na)} mg</p>`:''}</div>
  <div class="row fbtns"><button class="btn acc big" data-fa="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scan</button><button class="btn big" data-fa="add" data-m="">Search food</button></div>
  ${MEALS.map(meal).join('')}
+ <a class="panel tdlink" href="#meals" style="margin:18px 0 0"><span><b>Meal ideas + food guide</b><small>High-protein meals with macros, game-day fuel and the basics.</small></span><span class="wmore">›</span></a>
  <section class="block"><h3>Water <small>${D.water||0} of ${W} glasses</small></h3><div class="panel water" style="margin-top:0">${Array.from({length:Math.max(W,(D.water||0))},(_,i)=>`<button data-fa="water" data-n="${i+1}" class="${i<(D.water||0)?'on':''}" aria-label="${i+1} glasses"><svg viewBox="0 0 24 24"><path d="M6 3h12l-1.5 17a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path class="wf" d="M7.2 10h9.6l-.85 10h-7.9z"/></svg></button>`).join('')}</div></section>
  <section class="block"><h3>${ws===sunday(today())?'This week':'Week of '+fd(ws,{month:'short',day:'numeric'})} <small>Sun – Sat</small></h3><a class="panel wlink" href="#nutrition" data-fa="nopen" style="margin-top:0">${fbars(days,G,fdate,false)}
   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><p class="note" style="margin:0;flex:1">${logged.length?`Average ${kc(avgK)} cal and ${r0(avgP)} g protein on the ${logged.length} day${logged.length>1?'s':''} you logged.`:'Log food to see your week.'}</p><span class="wmore">Reports ›</span></div></a></section>`}
@@ -1602,6 +1605,57 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tq]');if
  if(a==='ok'){if(!P.goals.length){$('tq-msg').textContent='Pick at least one goal.';return}S.plan={goals:P.goals,days:P.days,lvl:P.lvl};saveS();if(cur&&!cur.started)cur=null;location.hash='#plan';return}
  if(a==='goal'){const i=P.goals.indexOf(v);if(i>=0)P.goals.splice(i,1);else P.goals.push(v)}else if(a==='days')P.days=+v;else P.lvl=v;
  S.plan={goals:P.goals,days:P.days,lvl:P.lvl};saveS();if(cur&&!cur.started)cur=null;const y=scrollY;if(view==='setup')renderSetup();else{renderProgram();$('tq-msg').textContent='Saved.'}scrollTo(0,y)});
+/* ---------- food guide ---------- */
+const MI=[
+['gyb','b','Greek yogurt protein bowl',5,350,27,50,5,['High protein','Quick'],['1 cup nonfat Greek yogurt','½ cup berries','¼ cup granola','1 tbsp honey'],['Spoon yogurt into a bowl.','Top with berries and granola, drizzle with honey.']],
+['egg','b','Egg scramble with toast + avocado',10,395,26,25,21,['Quick'],['3 eggs','Handful of spinach and peppers','1 slice whole-grain toast','¼ avocado'],['Soften the veg in a nonstick pan, 2 min.','Add beaten eggs and stir gently until just set.','Serve with toast and sliced avocado.']],
+['oats','b','Overnight protein oats',5,470,38,57,12,['High protein','Meal prep'],['½ cup rolled oats','1 scoop whey protein','¾ cup 2% milk','1 tbsp chia seeds','½ banana'],['Stir oats, whey, milk and chia in a jar.','Refrigerate overnight; top with banana in the morning.']],
+['pcake','b','Banana protein pancakes',15,520,43,58,14,['High protein'],['1 banana','2 eggs','½ cup oats','1 scoop whey protein'],['Blend everything until smooth.','Cook small pancakes on a hot nonstick pan, 1–2 min a side.']],
+['bowl','l','Chicken burrito bowl',15,580,56,61,11,['High protein','Meal prep'],['5 oz cooked chicken breast','¾ cup cooked rice','½ cup black beans','Salsa','¼ avocado'],['Warm chicken, rice and beans.','Layer in a bowl; top with salsa and avocado.']],
+['wrap','l','Turkey avocado wrap',5,400,35,30,17,['Quick'],['1 whole-wheat tortilla','4 oz deli turkey','1 slice cheese','¼ avocado','Lettuce and tomato'],['Lay everything on the tortilla.','Roll tightly and cut in half.']],
+['tuna','l','Tuna salad pita',10,350,36,37,6,['High protein','Quick'],['1 can tuna in water','2 tbsp Greek yogurt','1 tbsp light mayo','Diced celery','1 whole-wheat pita'],['Mix drained tuna with yogurt, mayo and celery.','Stuff into the pita.']],
+['salmon','d','Salmon, rice + broccoli',20,515,38,40,22,['Omega-3'],['5 oz salmon fillet','¾ cup cooked rice','1 cup broccoli','1 tsp olive oil','Lemon, salt, pepper'],['Bake salmon at 400°F for 12–15 min.','Steam or roast the broccoli with the oil.','Serve over rice with lemon.']],
+['beef','d','Beef + sweet potato skillet',25,430,38,33,17,['High protein'],['5 oz 93% lean ground beef','1 medium sweet potato, diced','Peppers and onion','1 tsp oil','Cumin, paprika, salt'],['Cook sweet potato in the oil, covered, 8 min.','Add beef and veg, brown 8 min, season.']],
+['stir','d','Chicken stir-fry',20,525,51,54,10,['High protein'],['5 oz chicken breast, sliced','2 cups mixed stir-fry veg','1 tbsp soy sauce + 1 tsp honey','1 tsp sesame oil','¾ cup cooked rice'],['Stir-fry chicken in the oil until cooked, 5–6 min.','Add veg, 3 min; add soy and honey.','Serve over rice.']],
+['chili','d','Turkey chili',40,340,33,29,10,['Meal prep','High protein'],['4 oz 93% lean ground turkey','½ cup kidney beans','½ cup crushed tomatoes','Onion, garlic, chili spices','2 tbsp Greek yogurt to top'],['Brown turkey with onion and garlic.','Add beans, tomatoes and spices; simmer 20–30 min.','Makes great leftovers: cook 4 servings at once.']],
+['pasta','d','Pasta with turkey meat sauce',20,460,32,52,15,['Carb load'],['2 oz dry pasta','4 oz 93% lean ground turkey','½ cup marinara','1 tbsp parmesan'],['Boil pasta.','Brown turkey, add marinara and simmer 5 min.','Toss with pasta, top with parmesan.']],
+['fajita','d','Sheet-pan chicken fajitas',25,430,48,33,11,['High protein','Meal prep'],['5 oz chicken breast, sliced','Sliced peppers and onion','1 tsp oil + fajita seasoning','2 corn tortillas','Salsa'],['Toss chicken and veg with oil and seasoning.','Roast at 425°F for 18–20 min.','Serve in warm tortillas with salsa.']],
+['cottage','s','Cottage cheese + pineapple',2,225,25,21,5,['High protein','Quick'],['1 cup 2% cottage cheese','½ cup pineapple'],['Top cottage cheese with pineapple.']],
+['shake','s','Protein shake + banana',2,225,25,30,2,['High protein','Quick'],['1 scoop whey protein','Water or ice','1 banana'],['Shake or blend; eat the banana alongside.']],
+['apple','s','Apple + peanut butter',2,285,8,32,16,['Quick'],['1 medium apple','2 tbsp peanut butter'],['Slice the apple and dip.']],
+['jerky','s','Turkey jerky + string cheese',1,160,22,4,7,['High protein','On the go'],['1 oz turkey jerky','1 string cheese'],['Grab and go.']],
+['eggs2','s','Hard-boiled eggs + orange',2,215,14,17,11,['On the go'],['2 hard-boiled eggs','1 orange'],['Boil a dozen eggs on Sunday for the week.']],
+['pbt','g','Pre-round PB banana toast',5,250,9,34,10,['Game day'],['1 slice whole-grain toast','1 tbsp peanut butter','½ banana'],['Eat 1–2 hours before your round or match.']],
+['mid','g','On-course fuel: banana + bar',1,300,12,50,7,['Game day','On the go'],['1 banana','1 granola or protein bar','Water with electrolytes'],['Eat a little every 4–5 holes or at changeovers so energy stays steady.']]];
+const MTYPE={b:'Breakfast',l:'Lunch',d:'Dinner',s:'Snack',g:'Game day'};
+let mi={f:'all',fit:false};
+const TIPS=[['Protein at every meal','Aim for about 30–40 g a meal. Short on the day? A shake, Greek yogurt or cottage cheese closes the gap fast.'],
+ ['Build your plate','Half vegetables, a quarter lean protein, a quarter carbs. On hard training days, make the carb portion bigger.'],
+ ['Around workouts','Carbs and a little protein 1–3 hours before you train; protein plus carbs within a couple of hours after.'],
+ ['Game day','Eat a normal meal 2–3 hours before a round or match. Snack every 4–5 holes or at changeovers (banana, bar, PB crackers) and keep drinking water.'],
+ ['Hydration','Hit your water goal; add electrolytes in heat or for long rounds and matches.'],
+ ['Meal prep','Cook protein and carbs in bulk twice a week (chicken, ground turkey, rice, potatoes) so healthy meals take minutes.']];
+function renderMeals(){const G=fgoals(),T=ftot(fday(today()).items),lk=Math.max(0,G.k-T.k),lp=Math.max(0,G.p-T.p);
+ let L=MI.filter(m=>mi.f==='all'||(mi.f==='ld'?['l','d'].includes(m[1]):m[1]===mi.f));
+ if(mi.fit)L=L.filter(m=>m[4]<=lk+50).sort((a,b)=>b[5]/b[4]-a[5]/a[4]);
+ const card=m=>`<details class="pday mi"><summary><span><b style="width:auto">${esc(m[2])}</b><small class="note" style="display:block">${m[4]} cal · <b style="color:var(--brand);width:auto">${m[5]} g protein</b> · ${m[3]} min</small></span><i></i></summary>
+  <div class="mtags">${m[8].map(t=>`<span>${t}</span>`).join('')}<span>${MTYPE[m[1]]}</span></div>
+  <p class="note" style="margin:8px 0 0">P ${m[5]} g · C ${m[6]} g · F ${m[7]} g per serving</p>
+  <h5 class="sh" style="margin-top:10px">Ingredients</h5><ul class="mil">${m[9].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <h5 class="sh">How to make it</h5><ol class="mil">${m[10].map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+  <button class="btn acc" data-mi="log" data-id="${m[0]}" style="width:100%;margin-top:12px">Log it to today</button></details>`;
+ $('app').innerHTML=`<section class="hero"><a class="back" href="#food">‹ Food</a><h2>Meal ideas</h2><p class="note" style="margin:0;font-size:15px">Simple, high-protein meals with macros. Tap one for the recipe.</p>
+  <div class="chips" role="group" aria-label="Meal type">${[['all','All'],['b','Breakfast'],['ld','Lunch + dinner'],['s','Snacks'],['g','Game day']].map(([k,t])=>`<button class="chip" data-mi="f" data-v="${k}" aria-pressed="${mi.f===k}">${t}</button>`).join('')}</div>
+  <label class="lightday" style="margin:0"><span>Fits what I have left today<small>${kc(lk)} cal and ${r0(lp)} g protein left</small></span><input type="checkbox" class="sw" data-mi="fit" ${mi.fit?'checked':''}></label></section>
+ <div class="pdays">${L.length?L.map(card).join(''):'<div class="panel"><p class="note" style="margin:0">Nothing here fits under what you have left today. Try a snack, or turn the filter off.</p></div>'}</div>
+ <p class="note" style="margin:8px 4px 0">Macros are estimates for the amounts listed.</p>
+ <section class="block"><h3>Food basics</h3><div class="pdays">${TIPS.map(([b,t])=>`<details class="pday"><summary><span style="font-weight:600">${b}</span><i></i></summary><p class="why" style="margin:2px 0 4px">${t}</p></details>`).join('')}</div></section>`}
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-mi]');if(!t||view!=='meals')return;const a=t.dataset.mi;
+ if(a==='f'){mi.f=t.dataset.v;renderMeals();return}
+ if(a==='fit'){mi.fit=t.checked;renderMeals();return}
+ if(a==='log'){const m=MI.find(x=>x[0]===t.dataset.id);if(!m)return;const D=fday(today()),meal=m[1]==='b'?'b':m[1]==='s'||m[1]==='g'?'s':mealNow();
+  D.items.push({id:'e'+Date.now().toString(36),meal,name:m[2],brand:'',serv:{l:'1 serving',g:null},per:{k:m[4],p:m[5],c:m[6],f:m[7]},q:1,u:'s',t:Date.now()});fsave(D);
+  t.textContent=`Logged to ${({b:'breakfast',l:'lunch',d:'dinner',s:'snacks'})[meal]} ✓`;t.disabled=true}});
 function tdSave(){S.prof=prof();saveS()}
 function pctNote(pre,P){const q=pctOf(P),t=q.p+q.c+q.f,e=$(pre+'-pt');if(!e)return;e.textContent=t===100?'Adds up to 100%.':`Adds up to ${t}%. Make it 100%.`;e.style.color=t===100?'':'var(--bad)'}
 function tdInit(){
