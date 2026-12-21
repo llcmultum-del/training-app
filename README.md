@@ -35,3 +35,7 @@ Data is stored on the device (`localStorage`, keys starting `tlog:`). All reads 
 writes go through the `store` object in `index.html`, so adding sign-in later means
 swapping that object for a cloud-backed one with the same methods
 (`list`, `put`, `del`, `getS`, `putS`).
+
+## Third-party
+
+`vendor/zxing.min.js` is ZXing for JavaScript (@zxing/library), used for barcode scanning. Food data comes from Open Food Facts (open database, ODbL).
