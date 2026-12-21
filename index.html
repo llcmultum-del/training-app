@@ -395,7 +395,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.144044';
+const APP_VERSION='20261221.144415';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -952,7 +952,7 @@ ${store.mode==='cloud'?`<h5 class="sh">Account</h5><div class="sgroup">
   <div class="srow col"><div><b>Restore from backup</b><small>Paste a backup to restore it or move it from another phone</small></div><textarea id="restore-t" rows="3" placeholder="Paste a backup here" style="box-shadow:none;background:var(--fill)"></textarea><div class="row"><button class="btn ghost sm" data-act="restore">Restore</button><span class="note" id="rs"></span></div></div>
   ${row('<span style="color:var(--bad)">Clear all data</span>','Deletes every workout and weigh-in',`<button class="btn ghost sm" data-act="wipe" style="color:var(--bad)">Clear</button>`)}
  </div><p class="note" id="bk" style="margin:8px 4px 0"></p>
- <h5 class="sh">About</h5><div class="sgroup">${row('Training log',`Version ${APP_VERSION} · updates install automatically`,'<img src="icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px">')}</div>`;
+ <h5 class="sh">About</h5><div class="sgroup">${row('Training log',`Version ${APP_VERSION}<span id="updmsg"></span>`,`<button class="btn ghost sm" data-act="chkupd">Check for update</button>`)}</div>`;
  applyTheme()}
 $('app').addEventListener('change',e=>{if(e.target.id==='set-rest'){S.rest=Object.assign({},S.rest,{off:!e.target.checked});saveS()}});
 
@@ -1015,6 +1015,7 @@ $('app').addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');i
    if(o.settings){S=Object.assign({},S,o.settings,{modes:Object.assign({},S.modes,o.settings.modes),custom:Object.assign({},S.custom,o.settings.custom)});Object.entries(S.custom||{}).forEach(([k,d])=>{X[k]=Object.assign({},d)})}
    store.lset('sessions',SESS);store.lset('body',BODY);store.lset('food',FOOD);store.lset('foods',FLIB);COLLS.forEach(n=>store.markAll(n));await store.putS(S);cur=null;renderSettings();$('rs').textContent='Backup restored'})}
  else if(a==='signout'){signOut()}
+ else if(a==='chkupd'){const m=$('updmsg');m.textContent=' · checking…';checkUpdate(true).then(r=>{if(r===false)m.textContent=' · you have the latest version';else if(r===null)m.textContent=' · offline, try again later';else m.textContent=' · updating…'})}
  else if(a==='backup'){const txt=JSON.stringify({settings:S,sessions:SESS,body:BODY,food:FOOD,foods:FLIB});navigator.clipboard?.writeText(txt).then(()=>{$('bk').textContent='Copied to clipboard'},()=>{$('bk').textContent='Copy was blocked by the browser'})}});
 $('app').addEventListener('change',ev=>{const t=ev.target;if(view!=='today')return;
  if(t.dataset.act==='warm'){cur.warm[+t.dataset.i]=t.checked;touch();return}
@@ -1602,10 +1603,16 @@ start({});
 
 /* ---------- install + auto update ---------- */
 const UPD=$('update');let updWaiting=false;
-UPD.onclick=()=>{flushSaves();setTimeout(()=>location.reload(),150)};
+UPD.onclick=()=>freshLoad();
 function busy(){return cur&&cur.started&&!cur.ended&&view==='today'}
-async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
- if(j.v&&j.v!==APP_VERSION){if(busy()||document.activeElement?.matches?.('input,textarea')){UPD.classList.add('on')}else{flushSaves();setTimeout(()=>location.reload(),150)}}}catch{}}
+async function freshLoad(v){flushSaves();try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch{}
+ try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch{}
+ setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v||Date.now())+location.hash),150)}
+async function checkUpdate(force){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const j=await r.json();
+ if(j.v&&j.v!==APP_VERSION){if(!force&&sessionStorage.getItem('tlog:upd')===j.v){UPD.classList.add('on');return true}sessionStorage.setItem('tlog:upd',j.v);
+  if(!force&&(busy()||document.activeElement?.matches?.('input,textarea'))){UPD.classList.add('on')}else freshLoad(j.v);return true}return false}catch{return null}}
+if(/[?&]v=/.test(location.search))window.history.replaceState(null,'',location.pathname+location.hash);
+addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});addEventListener('focus',()=>checkUpdate());
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setInterval(checkUpdate,10*60*1000);setTimeout(checkUpdate,3000);
