@@ -390,7 +390,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.143702';
+const APP_VERSION='20261221.143736';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1085,7 +1085,7 @@ function fsave(day){day.ts=Date.now();FOOD[day.id]=day;save('food',day)}
 function fgoals(){const G=S.food&&S.food.k?S.food:Object.assign({w:8},fsuggest('keep'));return Object.assign({w:8,fi:Math.round(G.k/1000*14),su:50,na:2300},G)}
 function lastBW(){const b=Object.values(BODY).sort((a,c)=>a.id<c.id?-1:1).at(-1);return b?b.lb:null}
 function fsuggest(goal){const bw=lastBW()||180,R=typeof tdeeCalc==='function'&&S.prof?tdeeCalc():null;const k=Math.round(((R?R.tdee:bw*15)+(goal==='lose'?-500:goal==='gain'?250:0))/50)*50;
- const M=macrosFor(k,bw,goal==='lose'?-1:0,(S.prof&&S.prof.sty)||'bal');return{k,p:M.p,c:M.c,f:M.f}}
+ const M=macrosFor(k,bw,goal==='lose'?-1:0,(S.prof&&S.prof.sty)||'cus');return{k,p:M.p,c:M.c,f:M.f}}
 function mealNow(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'b':h<15.5?'l':h<21?'d':'s'}
 function fservTxt(e){if(e.serv.l==='entry')return'';const u=e.u||'s';if(u==='s')return `${r1(e.q)===1?'':r1(e.q)+' × '}${e.serv.l}`;return `${['cup','tbsp','tsp','oz','floz'].includes(u)?frac(e.q):r1(e.q)} ${ULBL[u]}`}
 
@@ -1190,8 +1190,7 @@ function fCreate(code){fs={mode:'create',meal:fs.meal||mealNow(),code:code||''};
  <div class="grid3"><label class="fld">Protein g<input id="fc-p" inputmode="decimal"></label><label class="fld">Carbs g<input id="fc-c" inputmode="decimal"></label><label class="fld">Fat g<input id="fc-f" inputmode="decimal"></label></div>
  <button class="btn acc big" type="submit">Save food</button></form>`,'Create a food')}
 let fgPm=true;
-function fGoals(){const G=fgoals(),bw=lastBW();fs={mode:'goals'};fgPm=G.pm!==0;const m=G.p*4+G.c*4+G.f*9||1;
- const q=G.pct||{p:Math.round(G.p*400/m),c:Math.round(G.c*400/m),f:0};if(!G.pct)q.f=100-q.p-q.c;
+function fGoals(){const G=fgoals(),bw=lastBW();fs={mode:'goals'};fgPm=G.pm!==0;const q=G.pct||{p:35,c:30,f:35};
  fopen(`<form id="fgoal" class="fform"><label class="fld">Calories per day<input id="fg-k" inputmode="numeric" value="${G.k}" required></label>
  <div class="seg" role="group" aria-label="Set macros by"><button type="button" data-fa="fgpm" data-v="1" aria-pressed="${fgPm}">By percent</button><button type="button" data-fa="fgpm" data-v="0" aria-pressed="${!fgPm}">By grams</button></div>
  <div class="grid3" id="fg-pc" ${fgPm?'':'hidden'}><label class="fld">Protein %<input id="fg-pp" inputmode="numeric" value="${q.p}"></label><label class="fld">Carbs %<input id="fg-cp" inputmode="numeric" value="${q.c}"></label><label class="fld">Fat %<input id="fg-fp" inputmode="numeric" value="${q.f}"></label></div>
