@@ -415,7 +415,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.155731';
+const APP_VERSION='20261221.160134';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -776,6 +776,7 @@ function headHTML(){const D=DAYS[cur.day],p=prog(),isToday=cur.date===today(),bl
  <div class="chips" role="group" aria-label="Workout day">${DAYKEYS_().map(k=>`<button class="chip" data-act="day" data-day="${k}" aria-pressed="${k===cur.day}">${dLabel(k)}</button>`).join('')}</div>
  <div class="today-card">
   <div class="eyebrow"><span>${esc(fd(cur.date))}</span><span class="pill">Block ${blk} · Week ${cur.wk+1} · ${PHASE[cur.wk]}</span>${isToday?'':'<button class="pill" style="border:0;color:#fff" data-act="gotoday">Back to today</button>'}</div>
+  ${!isToday&&cur.date>today()&&!cur.started?`<button class="pill" style="border:0;color:#fff;justify-self:start" data-act="swaptoday">Do this workout today instead</button>`:''}
   <div><h2>${esc(D.t)}</h2><p style="margin-top:6px">${esc(D.why)}</p></div>
   <div class="tc-row"><div class="ring" aria-label="Sets done"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="7"/><circle id="pring" cx="36" cy="36" r="30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pc)}" style="transition:stroke-dashoffset .4s"/></svg><b id="ppct">${Math.round(pc*100)}%</b></div>
   <div class="tc-stats"><div><b id="ptxt">${p.d}/${p.t}</b><span>Sets done</span></div><div><b>${mins} min</b><span>Planned</span></div></div></div>
@@ -811,7 +812,7 @@ function cardHTML(i){const it=cur.items[i],e=X[it.ex],D=DAYS[cur.day],b=D.b[it.b
  ${info.length?`<p class="hint">${info.join(' · ')}</p>`:''}
  <div class="foot"><button class="lnk" data-act="add" data-i="${i}">+ Add set</button>${it.sets.length>1?`<button class="lnk" data-act="rm" data-i="${i}">Remove set</button>`:''}<details class="why"><summary>Why this</summary>${esc(e.why)}</details></div>
  </article>`}
-function renderToday(){const D=DAYS[cur.day];let h=headHTML();
+function renderToday(){if(cur&&!cur.started&&!cur.swap&&cur.date===today()&&cur.day!==dayOf(today())&&!cur.items.some(i=>doneSets(i).length))openSession(today(),dayOf(today()));const D=DAYS[cur.day];let h=headHTML();
  h+=`<section class="block"><h3>Warm-up <small>5 min</small></h3><div class="ex"><ul class="list">${D.warm.map((w,i)=>`<li><label><input type="checkbox" data-act="warm" data-i="${i}" id="wu-${i}" ${cur.warm[i]?'checked':''}> ${esc(w)}</label></li>`).join('')}</ul></div></section>`;
  D.b.forEach((b,bi)=>{h+=`<section class="block"><h3>${esc(b.t)} <small>${b.min} min${b.k==='A'||b.k==='B'?' · alternate the two, rest 60s after each pair':''}</small></h3>`;
   if(cur.light&&(b.k==='C'||b.k==='S'))h+=`<p class="skip">Skipped for a light day: no jumps, throws or sprints within 48 hours of a match.</p>`;
@@ -884,7 +885,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetI!=null)closeSheet()});
 /* ---------- today events ---------- */
 function setOf(t){const row=t.closest('.set');return row?{i:+row.dataset.i,j:+row.dataset.j}:null}
 function act(t){const a=t.dataset.act;
- if(a==='day'){openSession(cur.date,t.dataset.day);renderToday();return}
+ if(a==='day'){const k=t.dataset.day,td=today(),i=weekKeys().indexOf(k);let date=td;if(k!==dayOf(td)&&k!=='rec'&&i>=0){const d=pd(monday(td));d.setDate(d.getDate()+(i+6)%7);date=ymd(d)}openSession(date,k);renderToday();return}
+ if(a==='swaptoday'){const k=cur.day;openSession(today(),k);cur.swap=1;renderToday();scrollTo(0,0);return}
  if(a==='start'){cur.started=Date.now();cur.ended=null;touch();patchClock();return}
  if(a==='end'){restEnd=0;$('rest').classList.remove('on');cur.ended=Date.now();cur.dur=durMin(cur);touch();renderSummary();scrollTo(0,0);return}
  if(a==='summary'){renderSummary();scrollTo(0,0);return}
@@ -1135,7 +1137,7 @@ document.addEventListener('click',e=>{if(menu.classList.contains('on')&&e.target
 
 /* ---------- routing + events ---------- */
 const VIEWS={compete:renderCompete,addfriend:renderAddFriend,comp:renderComp,compnew:renderCompNew,join:renderJoin,meals:renderMeals,setup:renderSetup,program:renderProgram,home:renderHome,food:renderFood,nutrition:renderNutrition,tdee:renderTdee,settings:renderSettings,today:renderToday,history:renderHistory,lifts:renderLifts,time:renderTime,weight:renderWeight,plan:renderPlan};
-function route(){if(needSetup()){view='setup';document.body.classList.add('onb');$('vname').textContent='Setup';document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current','false'));scrollTo(0,0);renderSetup();return}document.body.classList.remove('onb');let h=location.hash.slice(1);if(store.mode==='cloud'&&localStorage.getItem('tlog:join'))h='join';else if(store.mode==='cloud'&&localStorage.getItem('tlog:friend'))h='addfriend';if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts','nutrition'].includes(view)?'reports':view==='tdee'?'food':['program','meals','compete','comp','compnew','join','addfriend'].includes(view)?'plan':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',food:'Food',today:'Workout',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];if(view==='plan')planSel=null;if(view==='food')fdate=null;scrollTo(0,0);if(view==='today'&&!cur)openSession(today(),dayOf(today()));VIEWS[view]()}
+function route(){if(needSetup()){view='setup';document.body.classList.add('onb');$('vname').textContent='Setup';document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current','false'));scrollTo(0,0);renderSetup();return}document.body.classList.remove('onb');let h=location.hash.slice(1);if(store.mode==='cloud'&&localStorage.getItem('tlog:join'))h='join';else if(store.mode==='cloud'&&localStorage.getItem('tlog:friend'))h='addfriend';if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts','nutrition'].includes(view)?'reports':view==='tdee'?'food':['program','meals','compete','comp','compnew','join','addfriend'].includes(view)?'plan':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',food:'Food',today:'Workout',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];if(view==='plan')planSel=null;if(view==='food')fdate=null;scrollTo(0,0);if(view==='today'&&!cur){const o=Object.values(SESS).find(x=>x.date===today()&&x.started&&!x.ended);if(o)cur=o;else openSession(today(),dayOf(today()))}VIEWS[view]()}
 addEventListener('hashchange',route);
 let lastW=0,ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lastW)return;lastW=w;if(['lifts','weight','time','nutrition'].includes(view))VIEWS[view]()});
 let confirmCb=null;function ask(t,cb){$('modal-t').textContent=t;confirmCb=cb;$('modal').classList.add('on');$('modal-yes').focus()}
