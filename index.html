@@ -350,7 +350,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.131007';
+const APP_VERSION='20261221.132109';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -950,6 +950,10 @@ $('app').addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');i
    renderSettings();$('bk').textContent='All data cleared'}catch(e){renderSettings();$('bk').textContent='Some data could not be cleared — try again'}
   setStatus()})}
  else if(a==='restore'){let o;try{o=JSON.parse($('restore-t').value)}catch{$('rs').textContent="That doesn't look like a backup.";return}
+  if(o&&o.addFood&&Array.isArray(o.addFood.items)){const A=o.addFood,date=A.date||addD(today(),-(+A.daysAgo||0)),D=fday(date),have=new Set(D.items.map(x=>x.id)),add=A.items.filter(x=>x&&x.id&&x.per&&!have.has(x.id));
+   if(!add.length){$('rs').textContent=`Those foods are already in ${fd(date)}.`;return}
+   ask(`Add ${add.length} food${add.length>1?'s':''} (${kc(ftot(add).k)} cal) to ${fd(date,{weekday:'long',month:'short',day:'numeric'})}?`,()=>{D.items=D.items.concat(add);fsave(D);
+    Object.values(o.foods||{}).forEach(f=>{if(f&&f.id&&!FLIB[f.id]){FLIB[f.id]=f;save('foods',f,0)}});$('restore-t').value='';$('rs').textContent=`Added to ${fd(date)}. Open Food and go back a day to see it.`});return}
   if(!o||typeof o!=='object'||!(o.sessions||o.body||o.food)){$('rs').textContent="That doesn't look like a backup.";return}
   ask('Add this backup to your log? Workouts with the same date are replaced.',async()=>{Object.assign(SESS,o.sessions||{});Object.assign(BODY,o.body||{});Object.assign(FOOD,o.food||{});Object.assign(FLIB,o.foods||{});
    if(o.settings){S=Object.assign({},S,o.settings,{modes:Object.assign({},S.modes,o.settings.modes),custom:Object.assign({},S.custom,o.settings.custom)});Object.entries(S.custom||{}).forEach(([k,d])=>{X[k]=Object.assign({},d)})}
