@@ -341,6 +341,7 @@ tr:last-child td{border-bottom:0}
 .wd.now span{color:var(--brand)}.wd.now i{box-shadow:0 0 0 2px var(--brand)}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tile{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;display:grid;gap:2px;text-decoration:none;color:var(--ink)}
+.wdp{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}.wdp button{all:unset;cursor:pointer;text-align:center;padding:10px 0;border-radius:12px;background:var(--fill);font-weight:600;font-size:15px;color:var(--mut)}.wdp button[aria-pressed=true]{background:var(--brand);color:light-dark(#fff,#16141c)}.wdp button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .stile{position:relative}.stile .flames{position:absolute;top:12px;right:12px;width:44px;height:44px}
 .flames path{fill:var(--line);opacity:.7;stroke:var(--card);stroke-width:1.2;transition:fill .4s,opacity .4s}.flames path.on{fill:var(--c);opacity:1;filter:drop-shadow(0 0 3px var(--c))}
 .flames{overflow:visible}.flames.lit path.on{animation:flick 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}.flames g:nth-child(2) path.on{animation-delay:-.8s}.flames g:nth-child(3) path.on{animation-delay:-1.6s}
@@ -411,7 +412,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.153421';
+const APP_VERSION='20261221.154612';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -643,13 +644,28 @@ rec:{s:'Rest',t:'Play day or recovery',why:'Weekend: play golf or tennis, or do 
 const GOALS_T=[['fit','Health'],['strength','Strength'],['muscle','Muscle'],['athletic','Athleticism'],['lose','Lose weight'],['endure','Endurance'],['golf','Golf'],['tennis','Tennis'],['pickle','Pickleball']];
 const GDESC={fit:'Feel good, move well, stay healthy for the long run',strength:'Lift heavier: squat, bench, deadlift and press',muscle:'Add size with more sets in the 8 to 12 rep range',athletic:'Speed, power, agility and jumping',lose:'Lose fat while keeping muscle, with conditioning finishers',endure:'Better conditioning and work capacity',golf:'Rotational power, hip and thoracic mobility, swing speed',tennis:'Footwork, first-step speed, shoulder health',pickle:'Quick feet, lateral movement, shoulder and elbow health'};
 const LVLS=[['new','New to lifting','Under a year, or coming back after a long break',.7],['some','Some experience','Lift fairly regularly',1],['exp','Experienced','Years of consistent lifting',1.25]];
-const SCHED={sport:{5:['mon','tue','wed','thu','fri'],4:['mon','tue','thu','fri'],3:['mon','tue','fri']},muscle:{5:['mu_up','mu_lo','mu_up2','mu_lo2','mu_arms'],4:['mu_up','mu_lo','mu_up2','mu_lo2'],3:['mu_up','mu_lo','mu_full']},
- strength:{5:['st_sq','st_bp','st_dl','st_ohp','st_full'],4:['st_sq','st_bp','st_dl','st_ohp'],3:['st_sq','st_bp','st_dl']},lean:{5:['ln_a','ln_b','ln_c','ln_a','ln_b'],4:['ln_a','ln_b','ln_c','ln_a'],3:['ln_a','ln_b','ln_c']}};
-const WDAYS={5:[1,2,3,4,5],4:[1,2,4,5],3:[1,3,5]};
-function tplan(){const P=Object.assign({goals:['golf','tennis'],days:5,lvl:'some'},S.plan||{});P.days=[3,4,5].includes(+P.days)?+P.days:5;P.min=Math.max(1,Math.min(7,+P.min||Math.min(3,P.days)));
+DAYS.sp_full={p:'sport',s:'Wed',t:'Full body: strength + rotational power',why:'One session that covers legs, push, pull and rotation, so a single gym day still builds what you need on the course or court.',
+ warm:['Row or jog, 2 min','Hip openers + leg swings, 1 min','Band pull-aparts, 1 min','10 bodyweight squats + 10 push-ups'],cool:'Hips, chest, lats',
+ b:[{k:'A',t:'Strength superset',min:12,s:[['backsquat','goblet'],['sarow','cablerow']]},
+    {k:'B',t:'Accessory superset',min:9,s:[['dbpress','inclinedb'],['rdl','slrdl']]},
+    {k:'C',t:'Power',min:6,s:[['mbrot','cablerot'],['boxjump','kbswing']]},
+    {k:'D',t:'Core + finisher',min:6,s:[['pallof'],['plank'],['bike']]}]};
+DAYS.st_fb={p:'strength',s:'Wed',t:'Full-body strength',why:'Squat, bench and deadlift in one session, so one day a week still moves all three forward.',
+ warm:['Bike, 2 min','Goblet squats + hip openers, 2 min','Empty-bar squats and bench'],cool:'Quads, hips, chest, low back',
+ b:[{k:'A',t:'Strength superset',min:14,s:[['backsquat'],['bench']]},
+    {k:'B',t:'Accessory superset',min:10,s:[['deadlift','rdl'],['sarow','pullup']]},
+    {k:'D',t:'Core + finisher',min:6,s:[['plank'],['bike']]}]};
+DAYS.mob=Object.assign({},DAYS.rec,{s:'Sun',t:'Active recovery + mobility',why:'An easy day that still counts: a 15-minute mobility flow, or play your sport.'});
+const SCHED={sport:{1:['sp_full'],2:['mon','tue'],3:['mon','tue','fri'],4:['mon','tue','thu','fri'],5:['mon','tue','wed','thu','fri'],6:['mon','tue','wed','thu','fri','wed'],7:['mon','tue','wed','thu','fri','wed','mob']},
+ muscle:{1:['mu_full'],2:['mu_up','mu_lo'],3:['mu_up','mu_lo','mu_full'],4:['mu_up','mu_lo','mu_up2','mu_lo2'],5:['mu_up','mu_lo','mu_up2','mu_lo2','mu_arms'],6:['mu_up','mu_lo','mu_up2','mu_lo2','mu_arms','mu_full'],7:['mu_up','mu_lo','mu_up2','mu_lo2','mu_arms','mu_full','mob']},
+ strength:{1:['st_fb'],2:['st_sq','st_bp'],3:['st_sq','st_bp','st_dl'],4:['st_sq','st_bp','st_dl','st_ohp'],5:['st_sq','st_bp','st_dl','st_ohp','st_full'],6:['st_sq','st_bp','st_dl','st_ohp','st_full','ln_c'],7:['st_sq','st_bp','st_dl','st_ohp','st_full','ln_c','mob']},
+ lean:{1:['ln_a'],2:['ln_a','ln_b'],3:['ln_a','ln_b','ln_c'],4:['ln_a','ln_b','ln_c','ln_a'],5:['ln_a','ln_b','ln_c','ln_a','ln_b'],6:['ln_a','ln_b','ln_c','ln_a','ln_b','ln_c'],7:['ln_a','ln_b','ln_c','ln_a','ln_b','ln_c','mob']}};
+const WDAYS={1:[3],2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,4,5],6:[1,2,3,4,5,6],7:[1,2,3,4,5,6,0]};
+const wdSort=a=>[...new Set(a)].filter(d=>d>=0&&d<=6).sort((x,y)=>((x+6)%7)-((y+6)%7));
+function tplan(){const P=Object.assign({goals:['golf','tennis'],days:5,lvl:'some'},S.plan||{});P.days=Math.max(1,Math.min(7,Math.round(+P.days)||5));P.wd=Array.isArray(P.wd)&&wdSort(P.wd).length===P.days?wdSort(P.wd):WDAYS[P.days];P.min=Math.max(1,Math.min(7,+P.min||Math.min(3,P.days)));
  const g=P.goals,sport=g.some(x=>['golf','tennis','pickle','athletic'].includes(x));P.prog=sport?'sport':g.includes('strength')?'strength':g.includes('muscle')?'muscle':'lean';
  P.golfOnly=g.includes('golf')&&!g.includes('tennis')&&!g.includes('pickle');return P}
-function weekKeys(){const P=tplan(),ks=SCHED[P.prog][P.days].map(k=>k==='wed'&&P.golfOnly?'gwed':k),wd=WDAYS[P.days],out=Array(7).fill('rec');wd.forEach((d,i)=>out[d]=ks[i]);return out}
+function weekKeys(){const P=tplan(),ks=SCHED[P.prog][P.days].map(k=>k==='wed'&&P.golfOnly?'gwed':k),wd=P.wd,out=Array(7).fill('rec');wd.forEach((d,i)=>out[d]=ks[i]);return out}
 const DNAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function dLabel(k){const w=weekKeys(),i=w.indexOf(k);return k==='rec'?'Rest':i>=0?DNAMES[i]:DAYS[k]?.s||''}
 const DAYKEYS_=()=>{const w=weekKeys(),o=[];[1,2,3,4,5,6,0].forEach(i=>{if(!o.includes(w[i]))o.push(w[i])});return o.filter(k=>k!=='rec').concat('rec')};
@@ -1612,8 +1628,10 @@ function trainHTML(part){const P=tplan(),g=P.goals;
  const gb=([id,t])=>`<button class="pick" data-tq="goal" data-v="${id}" aria-current="${g.includes(id)}"><b>${g.includes(id)?'✓ ':''}${t}</b><small>${GDESC[id]}</small></button>`;
  const goals=`<h5 class="sh">What are your goals?</h5><p class="note" style="margin:-4px 4px 8px">Pick as many as you like.</p><div class="picks">${GOALS_T.slice(0,6).map(gb).join('')}</div>
   <h5 class="sh">Sports <span style="font-weight:400">(optional)</span></h5><div class="picks">${GOALS_T.slice(6).map(gb).join('')}</div>
-  <h5 class="sh">Days a week</h5><div class="seg" role="group" aria-label="Days a week">${[3,4,5].map(d=>`<button data-tq="days" data-v="${d}" aria-pressed="${P.days===d}">${d} days</button>`).join('')}</div>
-  <h5 class="sh">Weekly goal</h5><div class="seg" role="group" aria-label="Workouts a week, at least">${[1,2,3,4,5,6].map(d=>`<button data-tq="min" data-v="${d}" aria-pressed="${P.min===d}">${d}</button>`).join('')}</div>
+  <h5 class="sh">Days a week</h5><div class="seg" role="group" aria-label="Days a week" style="display:grid;grid-template-columns:repeat(7,1fr)">${[1,2,3,4,5,6,7].map(d=>`<button data-tq="days" data-v="${d}" aria-pressed="${P.days===d}">${d}</button>`).join('')}</div>
+  <div class="wdp" role="group" aria-label="Which days">${[1,2,3,4,5,6,0].map(d=>`<button data-tq="wd" data-v="${d}" aria-pressed="${P.wd.includes(d)}" aria-label="${DNAMES[d]}">${DNAMES[d].slice(0,2)}</button>`).join('')}</div>
+  <p class="note" style="margin:8px 4px 0">${String(P.wd)===String(WDAYS[P.days])?'Suggested days. Tap a day to change them.':'Your days. Tap a day to add or remove it.'}</p>
+  <h5 class="sh">Weekly goal</h5><div class="seg" role="group" aria-label="Workouts a week, at least" style="display:grid;grid-template-columns:repeat(7,1fr)">${[1,2,3,4,5,6,7].map(d=>`<button data-tq="min" data-v="${d}" aria-pressed="${P.min===d}">${d}</button>`).join('')}</div>
   <p class="note" style="margin:8px 4px 0">At least ${P.min} workout${P.min>1?'s':''} a week. Hit it to keep your streak going.</p>`;
  const lvl=`<h5 class="sh">How much have you lifted?</h5><div class="picks">${LVLS.map(([id,t,d])=>`<button class="pick" data-tq="lvl" data-v="${id}" aria-current="${P.lvl===id}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
   <p class="note" style="margin:8px 4px 0">Sets your starting weights. They adjust as you log.</p>`;
@@ -1621,9 +1639,9 @@ function trainHTML(part){const P=tplan(),g=P.goals;
  return part===0?goals:part===1?lvl+prev:goals+lvl+prev}
 function renderProgram(){$('app').innerHTML=`<section class="hero"><a class="back" href="#plan">‹ Plan</a><h2>Training goals</h2><p class="note" style="margin:0;font-size:15px">Your workouts are built from these. Changes apply from your next workout.</p></section>${trainHTML(2)}<button class="btn acc big" data-tq="ok" style="margin-top:16px;width:100%">Save</button><p class="note" id="tq-msg" style="margin:10px 4px 0;text-align:center"></p>`}
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tq]');if(!t||!['setup','program'].includes(view))return;const P=tplan(),a=t.dataset.tq,v=t.dataset.v;
- if(a==='ok'){if(!P.goals.length){$('tq-msg').textContent='Pick at least one goal.';return}S.plan={goals:P.goals,days:P.days,lvl:P.lvl,min:P.min};saveS();if(cur&&!cur.started)cur=null;location.hash='#plan';return}
- if(a==='goal'){const i=P.goals.indexOf(v);if(i>=0)P.goals.splice(i,1);else P.goals.push(v)}else if(a==='days')P.days=+v;else if(a==='min')P.min=+v;else P.lvl=v;
- S.plan={goals:P.goals,days:P.days,lvl:P.lvl,min:P.min};saveS();if(cur&&!cur.started)cur=null;const y=scrollY;if(view==='setup')renderSetup();else{renderProgram();$('tq-msg').textContent='Saved.'}scrollTo(0,y)});
+ if(a==='ok'){if(!P.goals.length){$('tq-msg').textContent='Pick at least one goal.';return}S.plan={goals:P.goals,days:P.days,wd:P.wd,lvl:P.lvl,min:P.min};saveS();if(cur&&!cur.started)cur=null;location.hash='#plan';return}
+ if(a==='goal'){const i=P.goals.indexOf(v);if(i>=0)P.goals.splice(i,1);else P.goals.push(v)}else if(a==='days'){P.days=+v;P.wd=WDAYS[P.days]}else if(a==='wd'){const d=+v,i=P.wd.indexOf(d);if(i>=0){if(P.wd.length>1)P.wd=P.wd.filter(x=>x!==d)}else P.wd=wdSort(P.wd.concat(d));P.days=P.wd.length}else if(a==='min')P.min=+v;else P.lvl=v;
+ S.plan={goals:P.goals,days:P.days,wd:P.wd,lvl:P.lvl,min:P.min};saveS();if(cur&&!cur.started)cur=null;const y=scrollY;if(view==='setup')renderSetup();else{renderProgram();$('tq-msg').textContent='Saved.'}scrollTo(0,y)});
 /* ---------- food guide ---------- */
 const MI=[
 ['gyb','b','Greek yogurt protein bowl',5,350,27,50,5,['High protein','Quick'],['1 cup nonfat Greek yogurt','½ cup berries','¼ cup granola','1 tbsp honey'],['Spoon yogurt into a bowl.','Top with berries and granola, drizzle with honey.']],
