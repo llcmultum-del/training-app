@@ -317,7 +317,10 @@ tr:last-child td{border-bottom:0}
 .modal.on{display:grid}
 .modal>div{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));max-width:560px;width:100%;box-shadow:0 -10px 40px rgba(0,0,0,.2)}
 @media(min-width:700px){.modal{align-items:center;padding:16px}.modal>div{border-radius:22px}}
-.sheet{max-height:86vh;overflow-y:auto}
+.sheet{max-height:calc(100% - 12px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain}
+.sheet.tall{height:calc(100% - 12px - env(safe-area-inset-top,0px));display:flex;flex-direction:column;overflow:hidden}
+.sheet.tall #fsheet-b{flex:1;min-height:0;display:flex;flex-direction:column}
+.sheet.tall #fres{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px 12px;-webkit-overflow-scrolling:touch}
 .sheet h5{margin:18px 4px 8px;font-size:13px;font-weight:600;color:var(--mut)}
 .pick{display:block;width:100%;text-align:left;border:0;background:var(--card);color:var(--ink);border-radius:0;padding:14px 16px;min-height:50px;font-weight:500;font-size:16px;border-bottom:.5px solid var(--line)}
 .picks{border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
@@ -350,7 +353,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.132109';
+const APP_VERSION='20261221.133446';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -670,7 +673,7 @@ function openSheet(i){sheetI=i;const it=cur.items[i],pool=DAYS[cur.day].b[it.bi]
  ${others.length?`<h5>Other ${esc(G[1].toLowerCase())} exercises</h5><div class="picks">${others.map(btn).join('')}</div>`:''}
  ${mine.length?`<h5>Your exercises</h5><div class="picks">${mine.map(btn).join('')}</div>`:''}
  <h5>Something else</h5><form class="cust" id="cust-f"><input id="cust-n" maxlength="60" placeholder="e.g. Chest press machine" aria-label="Exercise name"><button class="btn acc sm" type="submit">Use it</button></form>`;
- $('sheet').classList.add('on')}
+ $('sheet').classList.add('on');vvFit()}
 function closeSheet(){$('sheet').classList.remove('on');sheetI=null}
 function swapTo(i,nx){const it=cur.items[i],old=it.ex;if(nx===old)return;
  const osg=X[old].m!=='bw'?suggest(it):null,shown=it.sets.map(x=>x.w??osg?.w??null);
@@ -1082,14 +1085,14 @@ function renderFood(){if(!fdate)fdate=today();const D=fday(fdate),G=fgoals(),T=f
   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><p class="note" style="margin:0;flex:1">${logged.length?`Average ${kc(avgK)} cal and ${r0(avgP)} g protein on the ${logged.length} day${logged.length>1?'s':''} you logged.`:'Log food to see your week.'}</p><span class="wmore">Reports ›</span></div></a></section>`}
 
 /* ---- sheet ---- */
-function fopen(html,title){$('fsheet-h').textContent=title;$('fsheet-b').innerHTML=html;$('fsheet').classList.add('on')}
+function fopen(html,title,tall){$('fsheet-h').textContent=title;$('fsheet-b').innerHTML=html;$('fsheet').querySelector('.sheet').classList.toggle('tall',!!tall);$('fsheet').classList.add('on');vvFit()}
 function fclose(){$('fsheet').classList.remove('on');fs={mode:null}}
 function frecent(){return Object.values(FLIB).sort((a,b)=>(b.last||0)-(a.last||0))}
 function fitem(f,i){return `<button class="pick fpick" data-fa="pick" data-src="${i}"><span><b>${esc(f.name)}</b><small>${esc([f.brand,f.serv.l].filter(Boolean).join(' · '))}</small></span><span class="fk"><b>${kc(f.per.k)}</b><small>cal</small></span></button>`}
 function fAdd(meal){fs={mode:'add',meal:meal||mealNow(),q:'',list:[],online:[],st:''};
  fopen(`<form id="fq-f" class="fsearch" autocomplete="off"><input id="fq" type="search" enterkeyhint="search" placeholder="Search foods or brands" aria-label="Search foods"><button type="button" class="btn acc sm" data-fa="scan">Scan</button></form>
   <div class="row" style="margin-top:10px;gap:8px"><button class="btn ghost sm" data-fa="quick">Quick add calories</button><button class="btn ghost sm" data-fa="create">Create a food</button></div>
-  <div id="fres"></div>`,`Add to ${MEALS.find(m=>m[0]===fs.meal)[1].toLowerCase()}`);fresults();setTimeout(()=>$('fq')?.focus(),60)}
+  <div id="fres"></div>`,`Add to ${MEALS.find(m=>m[0]===fs.meal)[1].toLowerCase()}`,true);fresults();setTimeout(()=>$('fq')?.focus(),60)}
 function fnorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\b(the|with|and|of|a)\b/g,' ').split(/\s+/).filter(Boolean).sort().join(' ')}
 function fdedupe(arr){const out=[],seen=new Map();arr.forEach(f=>{const key=fnorm(f.name)+'|'+fnorm(f.brand),k100=f.serv.g?f.per.k/f.serv.g*100:f.per.k;
  const prev=seen.get(key);if(prev&&prev.some(x=>Math.abs(x-k100)<=Math.max(3,k100*.06)))return;seen.set(key,(prev||[]).concat(k100));
@@ -1339,6 +1342,8 @@ function tdInit(){
  document.addEventListener('input',ev=>{const t=ev.target;if(!t.id||!t.id.startsWith('td-')||view!=='tdee')return;const P=prof();P[t.id.slice(3)]=t.value.trim();S.prof=P;clearTimeout(tdSave.t);tdSave.t=setTimeout(saveS,500);tdOut()});
 }
 
+function vvFit(){const v=window.visualViewport;document.querySelectorAll('.modal').forEach(m=>{if(!v){m.style.top='';m.style.height='';return}m.style.top=v.offsetTop+'px';m.style.height=v.height+'px';m.style.bottom='auto'})}
+if(window.visualViewport){visualViewport.addEventListener('resize',vvFit);visualViewport.addEventListener('scroll',vvFit)}
 foodInit();tdInit();
 
 /* ---------- boot ---------- */
