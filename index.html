@@ -54,15 +54,16 @@ main .wrap{padding-block:14px calc(120px + env(safe-area-inset-bottom,0px))}
 #splash.out{opacity:0;pointer-events:none}
 /* ---------- top bar ---------- */
 header.top{position:sticky;top:0;z-index:4;padding-top:env(safe-area-inset-top,0px);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line)}
-header.top .wrap{padding-block:10px}
+header.top .wrap{padding-block:8px}
+header.top{border-bottom-color:transparent;transition:border-color .2s}body.scrolled header.top{border-bottom-color:var(--line)}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand-l{display:flex;align-items:center;gap:10px}
-.logo{width:32px;height:32px;border-radius:8px;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.brand h1{font-size:17px;font-weight:600;letter-spacing:-.01em}
-.brand h1 span{display:block;font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0;margin-top:1px}
+.logo{width:30px;height:30px;border-radius:8px;flex:none}
+.brand h1{font-size:19px;font-weight:700;letter-spacing:-.02em}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
 .tools{display:flex;align-items:center;gap:8px}
 .status{font-size:12px;color:var(--mut)}
-#menu-btn{width:40px;height:40px;border-radius:12px;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center}
+#menu-btn{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center}
 #menu-btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
 #menu{display:none;margin-top:10px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:6px;border:.5px solid var(--line)}
 #menu.on{display:grid}
@@ -358,7 +359,11 @@ tr:last-child td{border-bottom:0}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a80f0"/><stop offset="1" stop-color="#5b3fc4"/></linearGradient></defs><g transform="rotate(-35 512 512)" fill="url(#sg)" stroke="url(#sg)" stroke-linejoin="round" stroke-width="36"><rect x="380" y="472" width="264" height="80" rx="24" stroke="none"/><polygon points="232,312 322,312 368,402 368,622 322,712 232,712 186,622 186,402"/><polygon points="702,312 792,312 838,402 838,622 792,712 702,712 656,622 656,402"/></g></svg><b>Training log</b></div>
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a80f0"/><stop offset="1" stop-color="#5b3fc4"/></linearGradient></defs><g transform="rotate(-35 512 512)"><path d="M224 312H318L364 402V622L318 712H224L178 622V402Z" fill="url(#sg)" stroke="url(#sg)" stroke-width="30" stroke-linejoin="round"/><path d="M184 402H358M184 622H358" stroke="#fff" stroke-opacity="0.75" stroke-width="14" stroke-linecap="round"/><path d="M706 312H800L846 402V622L800 712H706L660 622V402Z" fill="url(#sg)" stroke="url(#sg)" stroke-width="30" stroke-linejoin="round"/><path d="M666 402H840M666 622H840" stroke="#fff" stroke-opacity="0.75" stroke-width="14" stroke-linecap="round"/>
+  <rect x="356" y="430" width="50" height="164" rx="14" fill="url(#sg)"/><rect x="618" y="430" width="50" height="164" rx="14" fill="url(#sg)"/>
+  <path d="M381 452V572M643 452V572" stroke="#fff" stroke-opacity="0.6000000000000001" stroke-width="8" stroke-linecap="round"/>
+  <rect x="398" y="474" width="228" height="76" rx="20" fill="url(#sg)"/>
+  <path d="M446 492V532M468 492V532M490 492V532M512 492V532M534 492V532M556 492V532M578 492V532" stroke="#fff" stroke-opacity="0.75" stroke-width="9" stroke-linecap="round"/></g></svg><b>Training log</b></div>
 <div id="auth" hidden><div class="au-box">
  <img src="icon-192.png" alt="" class="au-logo"><h1>Training log</h1><p class="note" id="au-sub"></p>
  <div class="seg au-tabs" id="au-tabs" role="group" aria-label="Account"><button type="button" data-au="in">Sign in</button><button type="button" data-au="up">Create account</button></div>
@@ -371,7 +376,7 @@ tr:last-child td{border-bottom:0}
  <button type="button" class="au-link" id="au-forgot">Forgot password?</button>
  <p class="note" id="au-msg" role="status" aria-live="polite"></p></div></div>
 <header class="top"><div class="wrap">
-  <div class="brand"><div class="brand-l"><img class="logo" src="icon-192.png" alt=""><h1>Training log<span id="vname">Home</span></h1></div><div class="tools"><span class="status" id="status"></span>
+  <div class="brand"><div class="brand-l"><img class="logo" src="icon-192.png" alt=""><h1>Training log<span id="vname" class="sr">Home</span></h1></div><div class="tools"><span class="status" id="status"></span>
   <button id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></div>
   <nav id="menu" aria-label="Sections">
     <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Home</a><a href="#today"><svg viewBox="0 0 24 24"><path d="M3 12h3l3-8 6 16 3-8h3"/></svg>Workout</a><a href="#food"><svg viewBox="0 0 24 24"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1-3.5 3.5-3.5 7v3H17"/></svg>Food</a><a href="#plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a><a href="#reports"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</a><a href="#settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
@@ -390,7 +395,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.143736';
+const APP_VERSION='20261221.144044';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -673,6 +678,7 @@ function patchCard(i){const el=$('ex-'+i);if(el)el.outerHTML=cardHTML(i);const p
 function tick(){if(cur&&cur.started&&!cur.ended){const t=mmss((Date.now()-cur.started)/1000);for(const id of ['elapsed','elapsed2']){const el=$(id);if(el)el.textContent=t}}
  const r=$('rest');if(restEnd){const left=(restEnd-Date.now())/1000;if(left<=0){restEnd=0;r.classList.remove('on')}else{r.classList.add('on');$('rest-t').textContent=mmss(Math.ceil(left))}}}
 setInterval(tick,1000);
+addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>4),{passive:true});
 
 /* ---------- workout summary ---------- */
 const GNAME={chest:'Chest',back:'Back',shoulders:'Shoulders',arms:'Arms',legs:'Legs',core:'Core',power:'Power'};
