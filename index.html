@@ -415,7 +415,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.155259';
+const APP_VERSION='20261221.155731';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1650,8 +1650,7 @@ const KW={fit:/health|healthy|feel (good|better)|longev|general|in shape|fitness
  golf:/golf/,tennis:/tennis/,pickle:/pickle/,bball:/basketball|hoops?\b/,soccer:/soccer|futbol/,run:/\brun|marathon|5k|10k|jog/,cycle:/cycl|bike|biking|peloton/,swim:/swim/,baseball:/baseball|softball/,vball:/volleyball/,hockey:/hockey/,football:/football/,ski:/\bski|snowboard/,climb:/climb|boulder/,fight:/box|martial|mma|jiu|bjj|karate|muay|wrestl/,hike:/hik|backpack|trek|mountain/};
 function localTailor(t){const l=t.toLowerCase(),goals=Object.keys(KW).filter(k=>KW[k].test(l));const m=l.match(/(\d)\s*(?:-|to)?\s*(?:\d\s*)?(?:days?|times?|x)\s*(?:a|per|\/)?\s*week/);
  const names=goals.map(g=>(GOALS_T.find(x=>x[0]===g)||[])[1].toLowerCase());return{goals:goals.length?goals:['fit'],days:m?Math.min(7,Math.max(1,+m[1])):null,summary:goals.length?`Your plan is set for ${names.join(', ').replace(/, ([^,]*)$/,' and $1')}. Check the picks below and change anything that's off.`:`I couldn't spot specific goals, so this starts as a general health plan. Pick goals below to tailor it.`,focus:[],local:1}}
-async function tailor(t){if(store.mode==='cloud'&&SUPA.url){try{const tk=await token();const r=await fetch(SUPA.url+'/functions/v1/tailor',{method:'POST',headers:{apikey:SUPA.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({text:t})});
- if(r.ok){const j=await r.json();if(j&&Array.isArray(j.goals)&&j.goals.length)return j}}catch{}}return localTailor(t)}
+async function tailor(t){return localTailor(t)}
 function renderProgram(){$('app').innerHTML=`<section class="hero"><a class="back" href="#plan">‹ Plan</a><h2>Training goals</h2><p class="note" style="margin:0;font-size:15px">Your workouts are built from these. Changes apply from your next workout.</p></section>${trainHTML(2)}<button class="btn acc big" data-tq="ok" style="margin-top:16px;width:100%">Save</button><p class="note" id="tq-msg" style="margin:10px 4px 0;text-align:center"></p>`}
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tq]');if(!t||!['setup','program'].includes(view))return;const P=tplan(),a=t.dataset.tq,v=t.dataset.v;
  if(a==='ai'){const tx=($('tq-why').value||'').trim();if(tx.length<3){$('tq-ai').innerHTML='<p class="note" style="margin:0">Write a few words about what you want first.</p>';return}

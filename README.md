@@ -58,7 +58,3 @@ Competitions use two more tables: run `supabase/competitions.sql` in the same pr
 ## Friends
 
 Run `supabase/friends.sql` once in the SQL editor. It adds `profiles` (name + friend code) and `friends`, plus functions to add or remove a friend and to add a friend to a competition you are in. Friend links look like `?friend=CODE`.
-
-## AI goal reader
-
-`supabase/functions/tailor` reads what a user writes under "What are you training for?" and picks their goals, days and a short coaching note. It needs the `ANTHROPIC_API_KEY` secret on the Supabase project (Edge Functions → Secrets). Without it, the app falls back to a built-in keyword reader.
