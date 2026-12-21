@@ -376,7 +376,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.135249';
+const APP_VERSION='20261221.141254';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1378,7 +1378,7 @@ foodInit();tdInit();
  Empty url = on-device only (no sign-in). With a project set, each person signs in;
  data is kept on the phone (works offline) and synced to their own rows in the
  `records` table, which row-level security limits to the signed-in user. */
-const SUPA={url:'',key:''};
+const SUPA={url:'https://ukhqxjkvxwuopcmkkjno.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVraHF4amt2eHd1b3BjbWtram5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDIzMjMsImV4cCI6MjExMzQxODMyM30.ZVhR5O4w82KFY9f1QzZBzdqTugsevFmB1061txqHRvo'};
 let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem('tlog:auth')||'null')}catch{}
 function setAuth(s){if(!s){AUTH=null;try{localStorage.removeItem('tlog:auth')}catch{};return}
  const u=s.user||{};AUTH={at:s.access_token,rt:s.refresh_token,exp:Date.now()+(+s.expires_in||3600)*1000,uid:u.id||AUTH?.uid,email:u.email||AUTH?.email,name:(u.user_metadata&&u.user_metadata.name)||AUTH?.name||''};
