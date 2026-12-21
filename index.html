@@ -390,7 +390,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.143622';
+const APP_VERSION='20261221.143702';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1377,7 +1377,7 @@ function drawMulti(svg,S,lines){const W=svg.clientWidth||600,H=svg.clientHeight|
 const ACTS=[['sed',1.2,'Sedentary','Desk job, little exercise'],['light',1.375,'Lightly active','Exercise 1–3 days a week'],['mod',1.55,'Moderately active','Exercise 3–5 days a week'],
  ['very',1.725,'Very active','Hard training 6–7 days, or 5 days plus sport'],['ath',1.9,'Athlete','Training twice a day or a physical job']];
 const GOALS=[['lose2',-1000,'Lose 2 lb a week'],['lose1',-500,'Lose 1 lb a week'],['lose',-250,'Lose ½ lb a week'],['keep',0,'Maintain'],['gain',250,'Lean gain']];
-function prof(){return Object.assign({sex:'m',age:'',ft:'',inch:'',lb:'',bf:'',act:'very',goal:'keep',src:'f',sty:'bal'},S.prof||{})}
+function prof(){return Object.assign({sex:'m',age:'',ft:'',inch:'',lb:'',bf:'',act:'very',goal:'keep',src:'f',sty:'cus',pp:35,cp:30,fp:35},S.prof||{})}
 function tdeeCalc(P){P=P||prof();const lb=+P.lb||lastBW(),age=+P.age,h=(+P.ft||0)*12+(+P.inch||0);if(!(lb>=70&&lb<=600)||!(age>=13&&age<=100)||!(h>=48&&h<=96))return null;
  const kg=lb*.4536,cm=h*2.54,bf=+P.bf,act=(ACTS.find(a=>a[0]===P.act)||ACTS[3])[1];
  const bmr=bf>3&&bf<60?370+21.6*kg*(1-bf/100):10*kg+6.25*cm-5*age+(P.sex==='f'?-161:5);
