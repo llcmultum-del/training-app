@@ -53,3 +53,8 @@ To turn on accounts:
 The anon key is meant to be public; row-level security keeps each person's data private.
 
 Competitions use two more tables: run `supabase/competitions.sql` in the same project. Members can read a competition's leaderboard only after joining, and each person can only write their own score.
+
+
+## Friends
+
+Run `supabase/friends.sql` once in the SQL editor. It adds `profiles` (name + friend code) and `friends`, plus functions to add or remove a friend and to add a friend to a competition you are in. Friend links look like `?friend=CODE`.
