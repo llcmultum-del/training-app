@@ -123,6 +123,18 @@ header.top .wrap{padding-block:10px}
 .sub{display:flex;margin:0 0 16px;width:100%}
 .sub a{flex:1;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;min-height:34px}
 
+/* ---------- sign in ---------- */
+#auth{position:fixed;inset:0;z-index:21;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 40px) 20px calc(env(safe-area-inset-bottom,0px) + 30px)}
+#auth[hidden]{display:none}
+.au-box{max-width:420px;margin:0 auto;display:grid;gap:14px;text-align:center}
+.au-logo{width:84px;height:84px;border-radius:20px;margin:0 auto;box-shadow:0 10px 30px rgba(106,82,220,.3)}
+#auth h1{font-size:30px;font-weight:700;margin:4px 0 0}#au-sub{font-size:15px;margin:0}
+.au-tabs{display:flex;margin:6px 0 0}.au-tabs button{flex:1}
+#au-f{text-align:left;margin:0}#au-f[hidden],#au-move[hidden],#au-tabs[hidden],.fld[hidden],.au-link[hidden]{display:none}
+.au-pw{position:relative;display:block}.au-pw input{padding-right:70px}
+.au-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:var(--fill);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600}
+.au-link{border:0;background:transparent;color:var(--brand);font-weight:600;font-size:15px;padding:8px}
+#au-msg{min-height:20px;margin:0;font-size:14px}
 /* ---------- food ---------- */
 .dnav{display:flex;align-items:center;gap:10px}.dnav b{flex:1;text-align:center;font-size:17px}.dnav .btn{min-width:44px;font-size:20px;padding:4px 12px}.dnav .btn:disabled{opacity:.35}
 .fsum{display:grid;grid-template-columns:120px 1fr;gap:14px 18px;align-items:center}
@@ -333,6 +345,17 @@ tr:last-child td{border-bottom:0}
 </head>
 <body>
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a80f0"/><stop offset="1" stop-color="#5b3fc4"/></linearGradient></defs><g transform="rotate(-35 512 512)" fill="url(#sg)" stroke="url(#sg)" stroke-linejoin="round" stroke-width="36"><rect x="380" y="472" width="264" height="80" rx="24" stroke="none"/><polygon points="232,312 322,312 368,402 368,622 322,712 232,712 186,622 186,402"/><polygon points="702,312 792,312 838,402 838,622 792,712 702,712 656,622 656,402"/></g></svg><b>Training log</b></div>
+<div id="auth" hidden><div class="au-box">
+ <img src="icon-192.png" alt="" class="au-logo"><h1>Training log</h1><p class="note" id="au-sub"></p>
+ <div class="seg au-tabs" id="au-tabs" role="group" aria-label="Account"><button type="button" data-au="in">Sign in</button><button type="button" data-au="up">Create account</button></div>
+ <form id="au-f" class="fform" novalidate>
+  <label class="fld" id="au-nl">First name<input id="au-n" autocomplete="given-name" maxlength="40"></label>
+  <label class="fld" id="au-el">Email<input id="au-e" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+  <label class="fld" id="au-pl">Password<span class="au-pw"><input id="au-p" type="password" autocomplete="current-password"><button type="button" id="au-show">Show</button></span></label>
+  <button class="btn acc big" type="submit" id="au-go">Sign in</button></form>
+ <div id="au-move" hidden><p id="au-move-t" style="margin:0 0 14px;font-size:16px"></p><button class="btn acc big" id="au-yes" type="button">Move them to my account</button><button class="btn ghost big" id="au-no" type="button" style="margin-top:10px">No, start fresh</button></div>
+ <button type="button" class="au-link" id="au-forgot">Forgot password?</button>
+ <p class="note" id="au-msg" role="status" aria-live="polite"></p></div></div>
 <header class="top"><div class="wrap">
   <div class="brand"><div class="brand-l"><img class="logo" src="icon-192.png" alt=""><h1>Training log<span id="vname">Today</span></h1></div><div class="tools"><span class="status" id="status"></span>
   <button id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></div>
@@ -353,7 +376,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.133446';
+const APP_VERSION='20261221.135249';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -511,25 +534,27 @@ let cur=null,view='today',restEnd=0,restTimer=null;
 let lift={ex:null,metric:'top',range:'3M'},bw={range:'6M'};
 
 /* ---------- storage ----------
- One interface (list/put/del/getS/putS). Today it is on-device (localStorage).
- When sign-in arrives, swap this object for a cloud adapter with the same methods. */
+ One interface (list/put/del/getS/putS). Always kept on the phone (works offline);
+ when signed in (mode 'cloud') each change is also queued and synced to the account. */
 const store={mode:'local',
- async init(){},
- lk:n=>'tlog:'+n,
+ async init(){if(this.mode!=='cloud')return 0;await cloud.push().catch(()=>{});cloud.lastPull=Date.now();return cloud.pull().catch(()=>{cloud.off=true;setStatus();return 0})},
+ lk(n){return this.mode==='cloud'?cloud.ns()+n:'tlog:'+n},
  lget(n){try{return JSON.parse(localStorage.getItem(this.lk(n))||'{}')}catch{return{}}},
  lset(n,v){localStorage.setItem(this.lk(n),JSON.stringify(v))},
  async list(n){return this.lget(n)},
- async put(n,obj){const a=this.lget(n);a[obj.id]=JSON.parse(JSON.stringify(obj));this.lset(n,a)},
- async del(n,id){const a=this.lget(n);delete a[id];this.lset(n,a)},
+ async put(n,obj){const a=this.lget(n);a[obj.id]=JSON.parse(JSON.stringify(obj));this.lset(n,a);if(this.mode==='cloud')cloud.mark(n,obj.id)},
+ async del(n,id){const a=this.lget(n);delete a[id];this.lset(n,a);if(this.mode==='cloud')cloud.mark(n,id,true)},
  async getS(){const v=this.lget('settings');return{v:v.start?v:null,sure:true}},
- async putS(v){this.lset('settings',JSON.parse(JSON.stringify(v)))}
+ async putS(v){this.lset('settings',JSON.parse(JSON.stringify(v)));if(this.mode==='cloud')cloud.mark('settings','me')},
+ markAll(n){if(this.mode!=='cloud')return;if(n==='settings')return cloud.mark('settings','me');Object.keys(this.lget(n)).forEach(id=>cloud.mark(n,id))},
+ async wipe(){COLLS.forEach(n=>{const ids=Object.keys(this.lget(n));this.lset(n,{});if(this.mode==='cloud')ids.forEach(id=>cloud.mark(n,id,true))})}
 };
 try{navigator.storage?.persist?.()}catch{}
 let chain=Promise.resolve(),timers={},inflight=0,failed=false;
-function setStatus(){$('status').textContent=failed?'Could not save — check your connection':''}
+function setStatus(){$('status').textContent=failed?'Could not save on this phone':store.mode==='cloud'&&cloud.off&&cloud.pending()?'Offline · will sync':''}
 const queued={};
 function writeOne(id){const q=queued[id];if(!q)return;delete queued[id];clearTimeout(timers[id]);delete timers[id];inflight++;chain=chain.then(()=>store.put(q.coll,q.obj)).then(()=>{failed=false},()=>{failed=true}).finally(()=>{inflight=Math.max(0,inflight-1);setStatus()})}
-function save(coll,obj,ms=400){queued[obj.id]={coll,obj};clearTimeout(timers[obj.id]);timers[obj.id]=setTimeout(()=>writeOne(obj.id),ms);setStatus()}
+function save(coll,obj,ms=400){const k=coll+'/'+obj.id;queued[k]={coll,obj};clearTimeout(timers[k]);timers[k]=setTimeout(()=>writeOne(k),ms);setStatus()}
 function flushSaves(){Object.keys(queued).forEach(writeOne)}
 addEventListener('pagehide',flushSaves);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSaves()});
 function saveS(){chain=chain.then(()=>store.putS(S)).catch(()=>{})}
@@ -858,7 +883,7 @@ function renderHome(){const td=today(),dk=dayOf(td),D=DAYS[dk],mon=monday(td),hr
  const days=['mon','tue','wed','thu','fri','sat','sun'].map((k,i)=>{const d=pd(mon);d.setDate(d.getDate()+i);const id=ymd(d),done=all.some(x=>x.date===id),isT=id===td,lbl='MTWTFSS'[i];return `<div class="wd${done?' done':''}${isT?' now':''}"><span>${lbl}</span><i>${done?'<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg>':''}</i></div>`}).join('');
  let state='Start workout',sub=`${D.b.reduce((a,b)=>a+b.min,0)+7} min · ${D.b.reduce((a,b)=>a+b.s.length,0)} exercises`;
  if(ts&&ts.ended){state='View summary';sub=`Done · ${durMin(ts)} min · ${tp.sets} sets`}else if(ts&&ts.started){state='Continue workout';sub=`${tp.sets} sets done so far`}
- $('app').innerHTML=`<section class="hero" style="gap:4px"><p class="note" style="margin:0;font-size:14px">${esc(fd(td,{weekday:'long',month:'long',day:'numeric'}))}</p><h2>${greet}</h2></section>
+ $('app').innerHTML=`<section class="hero" style="gap:4px"><p class="note" style="margin:0;font-size:14px">${esc(fd(td,{weekday:'long',month:'long',day:'numeric'}))}</p><h2>${greet}${AUTH&&AUTH.name&&store.mode==='cloud'?', '+esc(AUTH.name.split(' ')[0]):''}</h2></section>
  <div class="today-card"><div class="eyebrow"><span>Today</span><span class="pill">Week ${wk+1} · ${PHASE[wk]}</span></div><div><h2>${esc(D.t)}</h2><p style="margin-top:6px">${esc(sub)}</p></div>
   <a class="btn acc big" href="#today" data-act="${ts&&ts.ended?'gosum':'gotoday'}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">${state}</a></div>
  ${(()=>{const G=fgoals(),T=ftot(fday(td).items),pc=Math.min(100,T.k/G.k*100);return `<section class="block"><h3>Food today</h3><a class="panel ftile" href="#food" data-fa-home style="margin-top:0"><div class="row"><b style="font-size:22px">${kc(T.k)}</b><span class="note">of ${kc(G.k)} cal</span><span class="sp"></span><span class="note">Protein <b style="color:var(--ink)">${r0(T.p)}</b> / ${G.p} g</span></div><div class="mbt" style="margin:0"><i class="${T.k>G.k*1.05?'over':''}" style="width:${pc}%;background:${T.k>G.k*1.05?'':'var(--acc)'}"></i></div></a></section>`})()}
@@ -877,6 +902,9 @@ function renderHome(){const td=today(),dk=dayOf(td),D=DAYS[dk],mon=monday(td),hr
 function renderSettings(){const w=weekIdx(today()),wk=((w%4)+4)%4,R=S.rest||{};
  const row=(t,sub,ctl)=>`<div class="srow"><div><b>${t}</b>${sub?`<small>${sub}</small>`:''}</div>${ctl}</div>`;
  $('app').innerHTML=`<section class="hero"><h2>Settings</h2></section>
+${store.mode==='cloud'?`<h5 class="sh">Account</h5><div class="sgroup">
+  ${row(esc(AUTH.name||'Signed in'),esc(AUTH.email)+(cloud.pending()?' · '+cloud.pending()+' change'+(cloud.pending()>1?'s':'')+' waiting to sync':' · synced'),`<button class="btn ghost sm" data-act="signout">Sign out</button>`)}
+ </div>`:''}
  <h5 class="sh">Appearance</h5><div class="sgroup">
   ${row('Theme','<span id="thm-note"></span>',`<div class="seg" role="group" aria-label="Theme" style="margin:0"><button data-th="auto">Auto</button><button data-th="light">Day</button><button data-th="dark">Night</button></div>`)}
  </div>
@@ -894,7 +922,7 @@ function renderSettings(){const w=weekIdx(today()),wk=((w%4)+4)%4,R=S.rest||{};
   ${row('Start a new block','Resets to week 1, Base, this week',`<button class="btn ghost sm" data-act="newblk">Start</button>`)}
  </div>
  <h5 class="sh">Data</h5><div class="sgroup">
-  ${row('Copy backup','Your log lives on this phone. Keep a copy now and then.',`<button class="btn ghost sm" data-act="backup">Copy</button>`)}
+  ${row('Copy backup',store.mode==='cloud'?'Your log is saved to your account. A copy is handy too.':'Your log lives on this phone. Keep a copy now and then.',`<button class="btn ghost sm" data-act="backup">Copy</button>`)}
   <div class="srow col"><div><b>Restore from backup</b><small>Paste a backup to restore it or move it from another phone</small></div><textarea id="restore-t" rows="3" placeholder="Paste a backup here" style="box-shadow:none;background:var(--fill)"></textarea><div class="row"><button class="btn ghost sm" data-act="restore">Restore</button><span class="note" id="rs"></span></div></div>
   ${row('<span style="color:var(--bad)">Clear all data</span>','Deletes every workout and weigh-in',`<button class="btn ghost sm" data-act="wipe" style="color:var(--bad)">Clear</button>`)}
  </div><p class="note" id="bk" style="margin:8px 4px 0"></p>
@@ -941,15 +969,14 @@ $('app').addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');i
  else if(a==='brange'){bw.range=t.dataset.v;renderWeight()}
  else if(a==='bwdel'){const id=t.dataset.id;ask(`Delete the ${fd(id)} weigh-in?`,()=>{delete BODY[id];chain=chain.then(()=>store.del('body',id)).catch(()=>{});renderWeight()})}
  else if(a==='hopen'){cur=SESS[t.dataset.id];location.hash='today'}
- else if(a==='hdel'){const id=t.dataset.id;ask(`Delete the ${fd(SESS[id].date)} session? This can't be undone.`,()=>{delete SESS[id];clearTimeout(timers[id]);delete timers[id];delete queued[id];chain=chain.then(()=>store.del('sessions',id)).catch(()=>{});if(cur?.id===id)cur=null;renderHistory()})}
+ else if(a==='hdel'){const id=t.dataset.id;ask(`Delete the ${fd(SESS[id].date)} session? This can't be undone.`,()=>{delete SESS[id];clearTimeout(timers['sessions/'+id]);delete timers['sessions/'+id];delete queued['sessions/'+id];chain=chain.then(()=>store.del('sessions',id)).catch(()=>{});if(cur?.id===id)cur=null;renderHistory()})}
  else if(a==='planwk'){planSel=+t.dataset.v;const y=scrollY;renderPlan();scrollTo(0,y)}
  else if(a==='setwk'){const n=+t.dataset.n,d=pd(monday(today()));d.setDate(d.getDate()-7*(n-1));S.start=ymd(d);saveS();if(cur&&!SESS[cur.id])cur=null;renderSettings()}
  else if(a==='newblk'){S.start=monday(today());saveS();if(cur&&!SESS[cur.id])cur=null;renderSettings()}
- else if(a==='wipe'){ask('Delete every workout, weigh-in, food log and setting? This cannot be undone.',async()=>{Object.values(timers).forEach(clearTimeout);timers={};inflight=0;Object.keys(queued).forEach(k=>delete queued[k]);
+ else if(a==='wipe'){ask(store.mode==='cloud'?'Delete every workout, weigh-in, food log and setting in your account, on every device? This cannot be undone.':'Delete every workout, weigh-in, food log and setting? This cannot be undone.',async()=>{Object.values(timers).forEach(clearTimeout);timers={};inflight=0;Object.keys(queued).forEach(k=>delete queued[k]);
   const ss=Object.keys(SESS),bb=Object.keys(BODY);SESS={};BODY={};FOOD={};FLIB={};cur=null;restEnd=0;$('rest').classList.remove('on');S={start:monday(today()),modes:{}};
   $('bk').textContent='Clearing…';
-  try{await chain;await Promise.all(ss.map(id=>store.del('sessions',id)).concat(bb.map(id=>store.del('body',id))));await store.putS(S);
-   try{['sessions','body','settings','food','foods'].forEach(n=>localStorage.removeItem('tlog:'+n))}catch{}
+  try{await chain;await store.wipe();await store.putS(S);
    renderSettings();$('bk').textContent='All data cleared'}catch(e){renderSettings();$('bk').textContent='Some data could not be cleared — try again'}
   setStatus()})}
  else if(a==='restore'){let o;try{o=JSON.parse($('restore-t').value)}catch{$('rs').textContent="That doesn't look like a backup.";return}
@@ -960,7 +987,8 @@ $('app').addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');i
   if(!o||typeof o!=='object'||!(o.sessions||o.body||o.food)){$('rs').textContent="That doesn't look like a backup.";return}
   ask('Add this backup to your log? Workouts with the same date are replaced.',async()=>{Object.assign(SESS,o.sessions||{});Object.assign(BODY,o.body||{});Object.assign(FOOD,o.food||{});Object.assign(FLIB,o.foods||{});
    if(o.settings){S=Object.assign({},S,o.settings,{modes:Object.assign({},S.modes,o.settings.modes),custom:Object.assign({},S.custom,o.settings.custom)});Object.entries(S.custom||{}).forEach(([k,d])=>{X[k]=Object.assign({},d)})}
-   store.lset('sessions',SESS);store.lset('body',BODY);store.lset('food',FOOD);store.lset('foods',FLIB);await store.putS(S);cur=null;renderSettings();$('rs').textContent='Backup restored'})}
+   store.lset('sessions',SESS);store.lset('body',BODY);store.lset('food',FOOD);store.lset('foods',FLIB);COLLS.forEach(n=>store.markAll(n));await store.putS(S);cur=null;renderSettings();$('rs').textContent='Backup restored'})}
+ else if(a==='signout'){signOut()}
  else if(a==='backup'){const txt=JSON.stringify({settings:S,sessions:SESS,body:BODY,food:FOOD,foods:FLIB});navigator.clipboard?.writeText(txt).then(()=>{$('bk').textContent='Copied to clipboard'},()=>{$('bk').textContent='Copy was blocked by the browser'})}});
 $('app').addEventListener('change',ev=>{const t=ev.target;if(view!=='today')return;
  if(t.dataset.act==='warm'){cur.warm[+t.dataset.i]=t.checked;touch();return}
@@ -1346,15 +1374,125 @@ function vvFit(){const v=window.visualViewport;document.querySelectorAll('.modal
 if(window.visualViewport){visualViewport.addEventListener('resize',vvFit);visualViewport.addEventListener('scroll',vvFit)}
 foodInit();tdInit();
 
+/* ---------- accounts and sync (Supabase) ----------
+ Empty url = on-device only (no sign-in). With a project set, each person signs in;
+ data is kept on the phone (works offline) and synced to their own rows in the
+ `records` table, which row-level security limits to the signed-in user. */
+const SUPA={url:'',key:''};
+let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem('tlog:auth')||'null')}catch{}
+function setAuth(s){if(!s){AUTH=null;try{localStorage.removeItem('tlog:auth')}catch{};return}
+ const u=s.user||{};AUTH={at:s.access_token,rt:s.refresh_token,exp:Date.now()+(+s.expires_in||3600)*1000,uid:u.id||AUTH?.uid,email:u.email||AUTH?.email,name:(u.user_metadata&&u.user_metadata.name)||AUTH?.name||''};
+ localStorage.setItem('tlog:auth',JSON.stringify(AUTH))}
+async function sbAuth(path,body,tok,method){const r=await fetch(SUPA.url+'/auth/v1/'+path,{method:method||(body===undefined?'GET':'POST'),
+  headers:Object.assign({apikey:SUPA.key,'Content-Type':'application/json'},tok?{Authorization:'Bearer '+tok}:{}),body:body===undefined?undefined:JSON.stringify(body)});
+ let j={};try{j=await r.json()}catch{}
+ if(!r.ok)throw Object.assign(new Error(j.msg||j.error_description||j.message||j.error||('Error '+r.status)),{status:r.status,code:j.error_code||j.code||''});return j}
+let refreshing=null;
+async function token(force){if(!AUTH)throw new Error('signed out');if(!force&&Date.now()<AUTH.exp-60000)return AUTH.at;
+ refreshing=refreshing||sbAuth('token?grant_type=refresh_token',{refresh_token:AUTH.rt}).then(setAuth,e=>{if(e.status===400||e.status===401){authLost()}throw e}).finally(()=>{refreshing=null});
+ await refreshing;return AUTH.at}
+async function rest(method,q,body,prefer,retry){const t=await token();
+ const r=await fetch(SUPA.url+'/rest/v1/records'+q,{method,headers:Object.assign({apikey:SUPA.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},prefer?{Prefer:prefer}:{}),body:body?JSON.stringify(body):undefined});
+ if(r.status===401&&!retry){await token(true);return rest(method,q,body,prefer,true)}
+ if(!r.ok)throw new Error('sync '+r.status);return method==='GET'?r.json():null}
+function authLost(){setAuth(null);location.reload()}
+const cloud={off:false,pushing:null,kt:null,
+ ns(){return 'tlog:u:'+AUTH.uid+':'},
+ ob(){try{return JSON.parse(localStorage.getItem(this.ns()+'outbox')||'{}')}catch{return{}}},
+ setOb(o){localStorage.setItem(this.ns()+'outbox',JSON.stringify(o))},
+ mark(coll,id,del){const o=this.ob();o[coll+'|'+id]={coll,id,del:!!del,v:Date.now()+Math.random()};this.setOb(o);this.kick()},
+ kick(ms=800){clearTimeout(this.kt);this.kt=setTimeout(()=>this.push().catch(()=>{}),ms)},
+ pending(){return Object.keys(this.ob()).length},
+ push(){if(this.pushing)return this.pushing.then(()=>this.pending()&&this.push());
+  const o=this.ob(),keys=Object.keys(o);if(!keys.length)return Promise.resolve();
+  this.pushing=(async()=>{const rows=keys.map(k=>{const e=o[k];const data=e.del?null:e.coll==='settings'?store.lget('settings'):store.lget(e.coll)[e.id];
+    return data?{coll:e.coll,id:e.id,data,deleted:false}:{coll:e.coll,id:e.id,data:{},deleted:true}});
+   for(let i=0;i<rows.length;i+=200)await rest('POST','?on_conflict=user_id,coll,id',rows.slice(i,i+200),'resolution=merge-duplicates,return=minimal');
+   const now=this.ob();keys.forEach(k=>{if(now[k]&&now[k].v===o[k].v)delete now[k]});this.setOb(now);this.off=false;setStatus()})()
+   .catch(e=>{this.off=true;setStatus();throw e}).finally(()=>{this.pushing=null});return this.pushing},
+ async pull(){const since=localStorage.getItem(this.ns()+'pulled')||'1970-01-01T00:00:00Z';let rows=[];
+  for(let off=0;;off+=1000){const r=await rest('GET',`?select=coll,id,data,deleted,updated_at&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc&limit=1000&offset=${off}`);rows=rows.concat(r);if(r.length<1000)break}
+  if(!rows.length)return 0;const dirty=new Set(Object.keys(this.ob())),by={};let n=0;
+  for(const w of rows){if(dirty.has(w.coll+'|'+w.id))continue;n++;
+   if(w.coll==='settings'){if(!w.deleted)store.lset('settings',w.data);continue}
+   const c=by[w.coll]||(by[w.coll]=store.lget(w.coll));if(w.deleted)delete c[w.id];else c[w.id]=w.data}
+  Object.entries(by).forEach(([c,v])=>store.lset(c,v));localStorage.setItem(this.ns()+'pulled',rows.at(-1).updated_at);return n}};
+const COLLS=['sessions','body','food','foods'];
+
+/* ---- sign-in screen ---- */
+let auMode='in',auDone=null;
+function auView(m){auMode=m;const up=m==='up',rs=m==='reset';
+ $('au-tabs').hidden=rs||m==='move';$('au-f').hidden=m==='move';$('au-move').hidden=m!=='move';
+ document.querySelectorAll('[data-au]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.au===m));
+ $('au-nl').hidden=!up;$('au-el').hidden=rs;$('au-p').autocomplete=up||rs?'new-password':'current-password';$('au-pl').firstChild.textContent=rs?'New password':'Password';
+ $('au-go').textContent=up?'Create account':rs?'Save new password':'Sign in';$('au-forgot').hidden=m!=='in';
+ $('au-sub').textContent=up?'Make an account to keep your training and food synced and backed up.':rs?'Choose a new password for '+(AUTH?.email||'your account')+'.':m==='move'?'':'Sign in to sync your training and food across devices.';
+ $('au-msg').textContent=''}
+function auErr(e){const m=String(e&&e.message||'');const c=e&&e.code||'';
+ if(e instanceof TypeError||/fetch|network/i.test(m))return "Can't reach the server. Check your connection and try again.";
+ if(c==='invalid_credentials'||/invalid login/i.test(m))return 'That email and password don\u2019t match. Try again or reset your password.';
+ if(c==='user_already_exists'||/already registered/i.test(m))return 'There\u2019s already an account with that email. Sign in instead.';
+ if(c==='email_not_confirmed'||/not confirmed/i.test(m))return 'Confirm your email first: tap the link we sent you, then sign in here.';
+ if(c==='weak_password'||/password/i.test(m)&&/least|short|weak/i.test(m))return 'Use a password with at least 8 characters.';
+ if(/rate|too many/i.test(m))return 'Too many tries. Wait a minute and try again.';
+ if(/email/i.test(m)&&/invalid/i.test(m))return 'That email address doesn\u2019t look right.';return m||'Something went wrong. Try again.'}
+function legacyData(){try{return ['sessions','body','food'].some(n=>{const v=localStorage.getItem('tlog:'+n);return v&&v!=='{}'})}catch{return false}}
+async function auSignedIn(){const k='tlog:moved:'+AUTH.uid;
+ if(legacyData()&&!localStorage.getItem(k)){auView('move');$('au-move-t').textContent=`This phone has workouts and food you logged before accounts. Move them into ${AUTH.email}?`;return}
+ finishAuth()}
+function moveLegacy(){const ns=cloud.ns();
+ COLLS.forEach(n=>{let old={};try{old=JSON.parse(localStorage.getItem('tlog:'+n)||'{}')}catch{}
+  const cur0=JSON.parse(localStorage.getItem(ns+n)||'{}'),merged=Object.assign({},old,cur0);localStorage.setItem(ns+n,JSON.stringify(merged));Object.keys(old).forEach(id=>cloud.mark(n,id))});
+ const st=localStorage.getItem('tlog:settings');if(st&&!localStorage.getItem(ns+'settings')){localStorage.setItem(ns+'settings',st);cloud.mark('settings','me')}
+ ['sessions','body','food','foods','settings'].forEach(n=>{const v=localStorage.getItem('tlog:'+n);if(v!=null){localStorage.setItem('tlog:old:'+n,v);localStorage.removeItem('tlog:'+n)}})}
+function finishAuth(){$('auth').hidden=true;const d=auDone;auDone=null;d&&d()}
+function authGate(){return new Promise(res=>{auDone=res;
+ const h=new URLSearchParams(location.hash.slice(1)),err=h.get('error_description');
+ if(h.get('access_token')&&h.get('type')){const s={access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')};window.history.replaceState(null,'',location.pathname+location.search+'#home');
+  sbAuth('user',undefined,s.access_token).then(u=>{setAuth(Object.assign(s,{user:u}));if(h.get('type')==='recovery'){auShow();auView('reset')}else auSignedIn()},()=>{auShow();$('au-msg').textContent='That link has expired. Sign in, or reset your password again.'});return}
+ if(err){window.history.replaceState(null,'',location.pathname+location.search+'#home');auShow();$('au-msg').textContent=err.replace(/\+/g,' ');return}
+ if(AUTH){auSignedIn();return}
+ auShow()})}
+function auShow(){$('auth').hidden=false;auView(auMode);const s=$('splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),400)}}
+function authInit(){
+ document.querySelectorAll('[data-au]').forEach(b=>b.addEventListener('click',()=>auView(b.dataset.au)));
+ $('au-show').addEventListener('click',()=>{const p=$('au-p');p.type=p.type==='password'?'text':'password';$('au-show').textContent=p.type==='password'?'Show':'Hide'});
+ $('au-f').addEventListener('submit',async ev=>{ev.preventDefault();const e=$('au-e').value.trim(),p=$('au-p').value,n=$('au-n').value.trim(),btn=$('au-go'),msg=$('au-msg');
+  if(auMode!=='reset'&&!e)return;if(p.length<8){msg.textContent='Use a password with at least 8 characters.';return}
+  btn.disabled=true;msg.textContent=auMode==='up'?'Creating your account…':auMode==='reset'?'Saving…':'Signing in…';
+  try{if(auMode==='in'){setAuth(await sbAuth('token?grant_type=password',{email:e,password:p}));await auSignedIn()}
+   else if(auMode==='up'){const j=await sbAuth('signup',{email:e,password:p,data:{name:n}});
+    if(j.access_token){setAuth(j);await auSignedIn()}else{auView('in');$('au-e').value=e;msg.textContent='Almost done: check your email and tap the link to confirm your account, then sign in here.'}}
+   else{await sbAuth('user',{password:p},await token(),'PUT');msg.textContent='';await auSignedIn()}}
+  catch(err){msg.textContent=auErr(err)}finally{btn.disabled=false}});
+ $('au-forgot').addEventListener('click',async()=>{const e=$('au-e').value.trim(),msg=$('au-msg');if(!e){msg.textContent='Type your email above, then tap Forgot password again.';$('au-e').focus();return}
+  msg.textContent='Sending…';try{await sbAuth('recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:e});msg.textContent=`If there's an account for ${e}, a reset link is on its way. Open it on this phone.`}catch(err){msg.textContent=auErr(err)}});
+ $('au-yes').addEventListener('click',()=>{moveLegacy();localStorage.setItem('tlog:moved:'+AUTH.uid,'1');finishAuth()});
+ $('au-no').addEventListener('click',()=>{localStorage.setItem('tlog:moved:'+AUTH.uid,'1');finishAuth()});
+ addEventListener('online',()=>store.mode==='cloud'&&cloud.kick(0));
+ document.addEventListener('visibilitychange',async()=>{if(store.mode!=='cloud')return;
+  if(document.visibilityState==='hidden'){cloud.push().catch(()=>{});return}
+  try{await cloud.push();if(Date.now()-(cloud.lastPull||0)<20000)return;cloud.lastPull=Date.now();const n=await cloud.pull();
+   if(n&&!document.activeElement?.matches?.('input,textarea')&&!$('fsheet').classList.contains('on')){flushSaves();await load();cur=cur&&SESS[cur.id]||null;route()}}catch{}});
+}
+async function signOut(){const m=$('bk');try{flushSaves();await chain;await Promise.race([cloud.push(),new Promise(r=>setTimeout(r,4000))])}catch{}
+ if(cloud.pending()&&!confirm('Some changes haven\u2019t synced yet (you seem to be offline). Sign out anyway? They stay on this phone and sync next time you sign in.'))return;
+ try{await sbAuth('logout',{},AUTH.at)}catch{}
+ if(!cloud.pending()){const ns=cloud.ns();Object.keys(localStorage).filter(k=>k.startsWith(ns)&&!k.endsWith('pulled')).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(ns+'pulled')}
+ setAuth(null);location.replace(location.pathname+'#home');location.reload()}
+
+authInit();
+
 /* ---------- boot ---------- */
 async function load(){const[s,b,st,fo,fl]=await Promise.all([store.list('sessions'),store.list('body'),store.getS(),store.list('food'),store.list('foods')]);SESS=s;BODY=b;FOOD=fo;FLIB=fl;
  if(st.v){S=Object.assign({start:null,modes:{}},st.v);S.modes=S.modes||{};Object.entries(S.custom||{}).forEach(([k,d])=>{X[k]=Object.assign({},d)})}else if(st.sure){S={start:monday(today()),modes:{}};saveS()}}
 async function start(d){
- const init=store.init();const to=new Promise(r=>setTimeout(r,10000));await Promise.race([init,to]);
+ if(SUPA.url){await authGate();store.mode='cloud';$('splash')?.classList.remove('out')}
+ const init=store.init();const late=await Promise.race([init.then(()=>false),new Promise(r=>setTimeout(()=>r(true),10000))]);
  try{await load()}catch(e){store.mode='local';await load()}
  if(d&&d.cur&&d.cur.id){d={cur:JSON.parse(JSON.stringify(d.cur))};const s=SESS[d.cur.id];if(!s||s.ts<d.cur.ts){SESS[d.cur.id]=d.cur}cur=SESS[d.cur.id];if(d.cur.items.some(i=>i.sets.some(x=>x.d)))save('sessions',cur)}
- setStatus();route();ro.observe(document.body);setTimeout(()=>$('splash').classList.add('out'),350);setTimeout(()=>$('splash').remove(),900);
- if(store.mode==='local')init.then(async()=>{if(store.mode==='db'){await load();cur=cur&&SESS[cur.id]||null;setStatus();route()}})}
+ setStatus();route();ro.observe(document.body);setTimeout(()=>$('splash')?.classList.add('out'),350);setTimeout(()=>$('splash')?.remove(),900);
+ if(late)init.then(async n=>{if(n){await load();cur=cur&&SESS[cur.id]||null;setStatus();route()}})}
 start({});
 
 /* ---------- install + auto update ---------- */

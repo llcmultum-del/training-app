@@ -39,3 +39,15 @@ swapping that object for a cloud-backed one with the same methods
 ## Third-party
 
 `vendor/zxing-wasm-reader.js` and `vendor/zxing_reader.wasm` are zxing-wasm (ZXing C++ compiled to WebAssembly, MIT), used for barcode scanning. Food data comes from Open Food Facts (open database, ODbL).
+
+## Accounts (optional)
+
+With `SUPA.url` and `SUPA.key` empty in `index.html`, the app keeps everything on the phone and has no sign-in.
+To turn on accounts:
+
+1. Create a free project at supabase.com.
+2. SQL Editor → run `supabase/setup.sql`.
+3. Authentication → URL Configuration → Site URL: the app's address.
+4. Put the project URL and the anon public key into `SUPA` in `index.html`, then release.
+
+The anon key is meant to be public; row-level security keeps each person's data private.
