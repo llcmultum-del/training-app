@@ -341,6 +341,10 @@ tr:last-child td{border-bottom:0}
 .wd.now span{color:var(--brand)}.wd.now i{box-shadow:0 0 0 2px var(--brand)}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tile{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;display:grid;gap:2px;text-decoration:none;color:var(--ink)}
+.stile{position:relative}.stile .flames{position:absolute;top:12px;right:12px;width:44px;height:44px}
+.flames path{fill:var(--line);opacity:.7;stroke:var(--card);stroke-width:1.2;transition:fill .4s,opacity .4s}.flames path.on{fill:var(--c);opacity:1;filter:drop-shadow(0 0 3px var(--c))}
+.flames{overflow:visible}.flames.lit path.on{animation:flick 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}.flames g:nth-child(2) path.on{animation-delay:-.8s}.flames g:nth-child(3) path.on{animation-delay:-1.6s}
+@keyframes flick{0%,100%{scale:1}50%{scale:1.04 .96}}@media (prefers-reduced-motion:reduce){.flames.lit path.on{animation:none}}
 .tile b{font-size:28px;font-weight:700;letter-spacing:-.02em}.tile span{font-size:13px;color:var(--mut)}
 .segbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
 .segbar i{height:8px;border-radius:99px;background:var(--fill)}.segbar i.past{background:var(--g1);opacity:.5}.segbar i.cur{background:linear-gradient(90deg,var(--g1),var(--g2))}
@@ -407,7 +411,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.152401';
+const APP_VERSION='20261221.153421';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -642,7 +646,7 @@ const LVLS=[['new','New to lifting','Under a year, or coming back after a long b
 const SCHED={sport:{5:['mon','tue','wed','thu','fri'],4:['mon','tue','thu','fri'],3:['mon','tue','fri']},muscle:{5:['mu_up','mu_lo','mu_up2','mu_lo2','mu_arms'],4:['mu_up','mu_lo','mu_up2','mu_lo2'],3:['mu_up','mu_lo','mu_full']},
  strength:{5:['st_sq','st_bp','st_dl','st_ohp','st_full'],4:['st_sq','st_bp','st_dl','st_ohp'],3:['st_sq','st_bp','st_dl']},lean:{5:['ln_a','ln_b','ln_c','ln_a','ln_b'],4:['ln_a','ln_b','ln_c','ln_a'],3:['ln_a','ln_b','ln_c']}};
 const WDAYS={5:[1,2,3,4,5],4:[1,2,4,5],3:[1,3,5]};
-function tplan(){const P=Object.assign({goals:['golf','tennis'],days:5,lvl:'some'},S.plan||{});P.days=[3,4,5].includes(+P.days)?+P.days:5;
+function tplan(){const P=Object.assign({goals:['golf','tennis'],days:5,lvl:'some'},S.plan||{});P.days=[3,4,5].includes(+P.days)?+P.days:5;P.min=Math.max(1,Math.min(7,+P.min||Math.min(3,P.days)));
  const g=P.goals,sport=g.some(x=>['golf','tennis','pickle','athletic'].includes(x));P.prog=sport?'sport':g.includes('strength')?'strength':g.includes('muscle')?'muscle':'lean';
  P.golfOnly=g.includes('golf')&&!g.includes('tennis')&&!g.includes('pickle');return P}
 function weekKeys(){const P=tplan(),ks=SCHED[P.prog][P.days].map(k=>k==='wed'&&P.golfOnly?'gwed':k),wd=WDAYS[P.days],out=Array(7).fill('rec');wd.forEach((d,i)=>out[d]=ks[i]);return out}
@@ -1007,7 +1011,7 @@ function renderPlan(){const w=weekIdx(today()),wk=((w%4)+4)%4,blk=Math.floor(w/4
  ['Supersets keep it short','A and B lifts pair muscles that don\'t compete, so one rests while the other works. Most sessions take 35 to 40 minutes.'],
  ...(P.prog==='sport'?[['Power never gets heavier','Throws, jumps, swings and fast cable work keep the same load. Move faster instead.'],['Light day before matches','With a match within 48 hours, turn on Light day: one fewer set and no jumps, throws or sprints.']]:[['Light day when you need it','Tired or sore? Turn on Light day: one fewer set and no jumps or throws.']])];
  const days=weekTable(off);
- $('app').innerHTML=plansub('plan')+`<section class="hero"><h2>Workout plan</h2><p style="margin:0">${esc(goalLabel())} · ${P.days} days a week · ${(LVLS.find(l=>l[0]===P.lvl)||LVLS[1])[1].toLowerCase()}</p>
+ $('app').innerHTML=plansub('plan')+`<section class="hero"><h2>Workout plan</h2><p style="margin:0">${esc(goalLabel())} · ${P.days} days a week · goal ${P.min}+ · ${(LVLS.find(l=>l[0]===P.lvl)||LVLS[1])[1].toLowerCase()}</p>
  <div class="row" style="gap:8px"><span class="pill pl">Block ${blk} · Week ${wk+1} · ${PHASE[wk]}</span><span class="sp"></span><a class="btn ghost sm" href="#program" style="text-decoration:none;display:inline-flex;align-items:center">Edit goals</a></div>
  <div class="weeks">${PHASE.map((p,i)=>{const h=[55,75,100,35][i];return `<button class="wk${i===planSel?' on':''}" data-act="planwk" data-v="${i}">${i===wk?'<em>Now</em>':''}<i style="height:${h*0.6}px"></i><b>Week ${i+1}</b><span>${p} · ${sc(i)}</span></button>`}).join('')}</div></section>
  <section class="block"><h3>${off===0?'This week':`Week ${planSel+1}${off>0?' · ahead':''}`} <small>${fmt(m0)} – ${fmt(m4)}</small></h3><div class="pdays">${days.map(d=>`<details class="pday"${d.date===today()&&off===0?' open':''}><summary><b>${DNAMES[d.wd]}</b><span>${esc(DAYS[d.k].t)}</span>${d.lg?'<span class="lgd">Logged</span>':d.date===today()?'<span class="lgd" style="color:var(--brand)">Today</span>':''}<i></i></summary>
@@ -1015,6 +1019,14 @@ function renderPlan(){const w=weekIdx(today()),wk=((w%4)+4)%4,blk=Math.floor(w/4
   <p class="note" style="margin:8px 4px 0">Tap a day to see its exercises and weights. ${off>0?'Weights ahead are estimates that update as you log.':'Each exercise card in Workout shows the same weight.'}</p></section>
  <section class="block"><h3>How it works</h3><div class="pdays">${rules.map(([b,t])=>`<details class="pday"><summary><span style="font-weight:600">${b}</span><i></i></summary><p class="why" style="margin:2px 0 4px">${t}</p></details>`).join('')}</div></section>`}
 
+/* ---------- streak ---------- */
+function streakInfo(){const td=today(),mon=monday(td),goal=tplan().min,done=new Set(sessList().filter(x=>x.items.some(i=>doneSets(i).length)).map(x=>x.date));
+ const cnt=m=>{let n=0;const d=pd(m);for(let i=0;i<7;i++){if(done.has(ymd(d)))n++;d.setDate(d.getDate()+1)}return n};
+ const now=cnt(mon),met=now>=goal;let streak=met?1:0;const m=pd(mon);for(let i=0;i<520;i++){m.setDate(m.getDate()-7);if(cnt(ymd(m))>=goal)streak++;else break}
+ return{streak,now,goal,met}}
+const FLAME='M12 1.5C13 5.5 19 8.5 19 15.5a7 7 0 0 1-14 0c0-3.3 1.8-5.4 3.3-7 .3 2.3 1.3 3.6 2.6 4.1C10.8 7.6 11 4.3 12 1.5z';
+function flames(n,cls=''){const L=[[1,3,'#8b5cf6'],[.74,2,'#ff9f43'],[.5,1,'#22c55e']];
+ return `<svg class="flames ${cls}${n>=1?' lit':''}" viewBox="0 0 24 24" role="img" aria-label="${n>=3?'Three':n===2?'Two':n===1?'One':'No'} flame${n===1?'':'s'} lit">${L.map(([sc,k,c])=>`<g transform="translate(${(12*(1-sc)).toFixed(2)} ${(22.5*(1-sc)).toFixed(2)}) scale(${sc})"><path class="${n>=k?'on':''}" style="--c:${c}" d="${FLAME}"/></g>`).join('')}</svg>`}
 /* ---------- home ---------- */
 function renderHome(){const td=today(),dk=dayOf(td),D=DAYS[dk],mon=monday(td),hr=new Date().getHours();
  const greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
@@ -1023,7 +1035,7 @@ function renderHome(){const td=today(),dk=dayOf(td),D=DAYS[dk],mon=monday(td),hr
  const all=sessList().filter(logged);
  const thisWeek=all.filter(x=>x.date>=mon&&x.date<=td);
  const weekMin=thisWeek.reduce((a,x)=>a+(durMin(x)||0),0);
- let streak=0;{let m=pd(mon);if(!thisWeek.length)m.setDate(m.getDate()-7);for(;;){const a=ymd(m),e=new Date(m);e.setDate(e.getDate()+6);const b2=ymd(e);if(all.some(x=>x.date>=a&&x.date<=b2)){streak++;m.setDate(m.getDate()-7)}else break}}
+ const SK=streakInfo(),streak=SK.streak;
  const bws=Object.values(BODY).sort((a,b)=>a.id<b.id?-1:1),bl=bws.at(-1),b30=bws.find(x=>pd(x.id)>=new Date(Date.now()-30*864e5));
  const prs=[];all.slice(0,40).forEach(x=>x.items.forEach(it=>{const e=X[it.ex];if(!e||e.m==='bw'||e.np)return;const ds=doneSets(it).filter(y=>y.w!=null);if(!ds.length)return;const top=Math.max(...ds.map(y=>y.w));
   const before=history(it.ex,x.date,x.id).filter(h=>h.s.date<x.date||h.s.ts<x.ts).flatMap(h=>doneSets(h.it).filter(y=>y.w!=null).map(y=>y.w));if(before.length&&top>Math.max(...before)&&!prs.some(p=>p.ex===it.ex))prs.push({ex:it.ex,w:top,d:x.date})}));
@@ -1039,10 +1051,10 @@ function renderHome(){const td=today(),dk=dayOf(td),D=DAYS[dk],mon=monday(td),hr
   <div><h2>${kc(T.k)}<small>of ${kc(G.k)} cal</small></h2><div class="mbt" style="margin:10px 0 0;height:10px"><i class="${over?'over':''}" style="width:${Math.min(100,T.k/G.k*100)}%;background:${over?'':'var(--acc)'}"></i></div></div>
   <div class="fmac">${m('Protein',T.p,G.p,'var(--brand)')}${m('Carbs',T.c,G.c,'var(--acc)')}${m('Fat',T.f,G.f,'var(--or)')}</div>
   <span class="btn ghost big" style="display:flex;align-items:center;justify-content:center">Log food</span></a></div></section>`})()}
- <section class="block"><h3>This week <small>${thisWeek.length} of ${tplan().days} workouts · ${fdays} day${fdays===1?'':'s'} of food</small></h3><div class="panel" style="margin-top:0"><div class="week">${days}</div><div class="wkey"><span><i style="background:var(--acc)"></i>Workout done</span><span><i style="background:var(--or)"></i>Food logged</span></div></div></section>
+ <section class="block"><h3>This week <small>${SK.now} of ${SK.goal} workout${SK.goal>1?'s':''} · ${fdays} day${fdays===1?'':'s'} of food</small></h3><div class="panel" style="margin-top:0"><div class="week">${days}</div><div class="wkey"><span><i style="background:var(--acc)"></i>Workout done</span><span><i style="background:var(--or)"></i>Food logged</span></div></div></section>
  <section class="block"><div class="grid2 tiles">
   <a class="tile" href="#time"><b>${weekMin}</b><span>Minutes this week</span></a>
-  <a class="tile" href="#history"><b>${streak}</b><span>Week streak</span></a>
+  <a class="tile stile" href="#history">${flames(streak)}<b>${streak}</b><span>Week streak · ${SK.met?'this week done ✓':`${SK.now} of ${SK.goal} this week`}</span></a>
   ${(()=>{const L=[];for(let d=pd(mon);ymd(d)<=td;d.setDate(d.getDate()+1)){const D=FOOD[ymd(d)];if(D&&D.items.length)L.push(ftot(D.items).k)}const a=L.length?L.reduce((x,y)=>x+y,0)/L.length:0;return `<a class="tile" href="#nutrition" ><b>${L.length?kc(a):'—'}</b><span>${L.length?'Avg calories this week · goal '+kc(fgoals().k):'Avg calories this week'}</span></a>`})()}
   <a class="tile" href="#weight"><b>${bl?esc(bl.lb.toFixed(1)):'—'}</b><span>${bl?'Body weight'+(b30&&b30!==bl?` · ${bl.lb-b30.lb>=0?'+':'−'}${Math.abs(bl.lb-b30.lb).toFixed(1)} in 30 days`:''):'Log your body weight'}</span></a>
  </div></section>
@@ -1600,16 +1612,18 @@ function trainHTML(part){const P=tplan(),g=P.goals;
  const gb=([id,t])=>`<button class="pick" data-tq="goal" data-v="${id}" aria-current="${g.includes(id)}"><b>${g.includes(id)?'✓ ':''}${t}</b><small>${GDESC[id]}</small></button>`;
  const goals=`<h5 class="sh">What are your goals?</h5><p class="note" style="margin:-4px 4px 8px">Pick as many as you like.</p><div class="picks">${GOALS_T.slice(0,6).map(gb).join('')}</div>
   <h5 class="sh">Sports <span style="font-weight:400">(optional)</span></h5><div class="picks">${GOALS_T.slice(6).map(gb).join('')}</div>
-  <h5 class="sh">Days a week</h5><div class="seg" role="group" aria-label="Days a week">${[3,4,5].map(d=>`<button data-tq="days" data-v="${d}" aria-pressed="${P.days===d}">${d} days</button>`).join('')}</div>`;
+  <h5 class="sh">Days a week</h5><div class="seg" role="group" aria-label="Days a week">${[3,4,5].map(d=>`<button data-tq="days" data-v="${d}" aria-pressed="${P.days===d}">${d} days</button>`).join('')}</div>
+  <h5 class="sh">Weekly goal</h5><div class="seg" role="group" aria-label="Workouts a week, at least">${[1,2,3,4,5,6].map(d=>`<button data-tq="min" data-v="${d}" aria-pressed="${P.min===d}">${d}</button>`).join('')}</div>
+  <p class="note" style="margin:8px 4px 0">At least ${P.min} workout${P.min>1?'s':''} a week. Hit it to keep your streak going.</p>`;
  const lvl=`<h5 class="sh">How much have you lifted?</h5><div class="picks">${LVLS.map(([id,t,d])=>`<button class="pick" data-tq="lvl" data-v="${id}" aria-current="${P.lvl===id}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
   <p class="note" style="margin:8px 4px 0">Sets your starting weights. They adjust as you log.</p>`;
  const wk=weekKeys(),prev=`<h5 class="sh">Your week</h5><div class="panel" style="margin-top:0;display:grid;gap:8px">${[1,2,3,4,5,6,0].filter(i=>wk[i]!=='rec').map(i=>`<div class="row" style="flex-wrap:nowrap"><b style="width:40px;flex:none">${DNAMES[i]}</b><span>${esc(DAYS[wk[i]].t)}</span></div>`).join('')}<p class="note" style="margin:4px 0 0">${{sport:(g.some(x=>['golf','tennis','pickle'].includes(x))?'Built for your sport: strength, rotational power'+(P.golfOnly?', mobility':', speed')+' and joint health.':'Built for athleticism: strength, power, speed and agility.'),muscle:'Built to add muscle: more sets in the 8 to 12 rep range.',strength:'Built to get stronger: heavy main lifts in the 3 to 6 rep range.',lean:(g.includes('lose')?'Built to lose fat and keep muscle: full-body lifting plus conditioning.':'Built for health and fitness: full-body lifting plus conditioning.')}[P.prog]}</p></div>`;
  return part===0?goals:part===1?lvl+prev:goals+lvl+prev}
 function renderProgram(){$('app').innerHTML=`<section class="hero"><a class="back" href="#plan">‹ Plan</a><h2>Training goals</h2><p class="note" style="margin:0;font-size:15px">Your workouts are built from these. Changes apply from your next workout.</p></section>${trainHTML(2)}<button class="btn acc big" data-tq="ok" style="margin-top:16px;width:100%">Save</button><p class="note" id="tq-msg" style="margin:10px 4px 0;text-align:center"></p>`}
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tq]');if(!t||!['setup','program'].includes(view))return;const P=tplan(),a=t.dataset.tq,v=t.dataset.v;
- if(a==='ok'){if(!P.goals.length){$('tq-msg').textContent='Pick at least one goal.';return}S.plan={goals:P.goals,days:P.days,lvl:P.lvl};saveS();if(cur&&!cur.started)cur=null;location.hash='#plan';return}
- if(a==='goal'){const i=P.goals.indexOf(v);if(i>=0)P.goals.splice(i,1);else P.goals.push(v)}else if(a==='days')P.days=+v;else P.lvl=v;
- S.plan={goals:P.goals,days:P.days,lvl:P.lvl};saveS();if(cur&&!cur.started)cur=null;const y=scrollY;if(view==='setup')renderSetup();else{renderProgram();$('tq-msg').textContent='Saved.'}scrollTo(0,y)});
+ if(a==='ok'){if(!P.goals.length){$('tq-msg').textContent='Pick at least one goal.';return}S.plan={goals:P.goals,days:P.days,lvl:P.lvl,min:P.min};saveS();if(cur&&!cur.started)cur=null;location.hash='#plan';return}
+ if(a==='goal'){const i=P.goals.indexOf(v);if(i>=0)P.goals.splice(i,1);else P.goals.push(v)}else if(a==='days')P.days=+v;else if(a==='min')P.min=+v;else P.lvl=v;
+ S.plan={goals:P.goals,days:P.days,lvl:P.lvl,min:P.min};saveS();if(cur&&!cur.started)cur=null;const y=scrollY;if(view==='setup')renderSetup();else{renderProgram();$('tq-msg').textContent='Saved.'}scrollTo(0,y)});
 /* ---------- food guide ---------- */
 const MI=[
 ['gyb','b','Greek yogurt protein bowl',5,350,27,50,5,['High protein','Quick'],['1 cup nonfat Greek yogurt','½ cup berries','¼ cup granola','1 tbsp honey'],['Spoon yogurt into a bowl.','Top with berries and granola, drizzle with honey.']],
