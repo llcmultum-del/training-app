@@ -418,7 +418,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261221.163621';
+const APP_VERSION='20261222.043029';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1105,7 +1105,7 @@ ${store.mode==='cloud'?`<h5 class="sh">Account</h5><div class="sgroup">
  </div>
  <h5 class="sh">Food</h5><div class="sgroup">
   ${row('Daily goals','Calories, macros, fiber, sugar, sodium and water',`<button class="btn ghost sm" data-fa="goals">Edit</button>`)}
-  <div class="srow col"><div><b>Barcode scanner camera</b><small>${(S.cam||'session')==='session'?'Allow once and the camera stays ready while the app is open. Your phone may show its camera dot until you leave the app.':'The phone asks for the camera every time you scan.'}</small></div><div class="seg" style="margin:0">${[['session','Allow once'],['ask','Ask every time']].map(([v,t])=>`<button data-fa="cam" data-v="${v}" aria-pressed="${(S.cam||'session')===v}">${t}</button>`).join('')}</div></div>
+  <div class="srow col"><div><b>Barcode scanner camera</b><small>${(S.cam||'session')==='session'?'Allow once, then scan item after item without being asked again. The camera turns off 30 seconds after your last scan, or when you start typing.':'The phone asks for the camera every time you scan.'}</small></div><div class="seg" style="margin:0">${[['session','Allow once'],['ask','Ask every time']].map(([v,t])=>`<button data-fa="cam" data-v="${v}" aria-pressed="${(S.cam||'session')===v}">${t}</button>`).join('')}</div></div>
   ${row('TDEE calculator','Work out how many calories you burn',`<a class="btn ghost sm" href="#tdee" style="text-decoration:none;display:inline-flex;align-items:center">Open</a>`)}
  </div>
  <h5 class="sh">Program</h5><div class="sgroup">
@@ -1276,9 +1276,10 @@ function offFood(p){if(!p)return null;const n=p.nutriments||{},name=(p.product_n
 async function offGet(code){const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`);
  if(r.status===404)return null;if(!r.ok)throw new Error('net');const j=await r.json();return j.status===1?offFood(Object.assign({code},j.product)):null}
 const offCache={};
-async function offSearch(q){if(offCache[q])return offCache[q];
- const r=await fetch(`https://us.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);
- if(!r.ok)throw new Error('net');const j=await r.json();const out=[],seen=new Set();(j.products||[]).forEach(p=>{const f=offFood(p);if(f&&!seen.has(f.id)){seen.add(f.id);out.push(f)}});return offCache[q]=out}
+async function offSearch(q){if(offCache[q])return offCache[q];let list=null;
+ try{const r=await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=25&fields=${OFF_FIELDS}`);if(r.ok){const j=await r.json();if(Array.isArray(j.hits))list=j.hits}}catch{}
+ if(!list){const r=await fetch(`https://us.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);if(!r.ok)throw new Error('net');list=(await r.json()).products||[]}
+ const out=[],seen=new Set();list.forEach(p=>{if(Array.isArray(p.brands))p=Object.assign({},p,{brands:p.brands.map(b=>String(b).replace(/^[a-z]{2}:/,'')).join(', ')});const f=offFood(p);if(f&&!seen.has(f.id)){seen.add(f.id);out.push(f)}});return offCache[q]=out}
 
 /* ---- page ---- */
 function ring(pct,over){const R=52,C=2*Math.PI*R,v=Math.max(0,Math.min(1,pct));
@@ -1391,7 +1392,7 @@ async function zread(src){const Z=await loadZW(),r=await Z.readBarcodes(src,ZOPT
 async function fScan(){const meal=fs.mode==='add'?fs.meal:(fs.meal||mealNow());fclose();fs.meal=meal;$('scan').classList.add('on');const msg=$('scan-msg');msg.textContent='Starting the camera…';
  loadZW().catch(()=>{});
  try{if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error(),{name:'NoCam'});
-  const live=camKeep&&camKeep.getVideoTracks().some(x=>x.readyState==='live');if(live){scanStream=camKeep;scanStream.getTracks().forEach(x=>x.enabled=true)}else scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  const live=camKeep&&camKeep.getVideoTracks().some(x=>x.readyState==='live');if(live){clearTimeout(camT);scanStream=camKeep;scanStream.getTracks().forEach(x=>x.enabled=true)}else scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
   if(!$('scan').classList.contains('on')){scanStop();return}
   const v=$('scan-v');v.srcObject=scanStream;v.setAttribute('playsinline','');v.muted=true;await v.play().catch(()=>{});
   try{const tr=scanStream.getVideoTracks()[0],cp=tr.getCapabilities?.()||{};if(cp.focusMode&&cp.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
@@ -1403,8 +1404,8 @@ async function scanLoop(){if(!scanOn)return;const v=$('scan-v');
    g.drawImage(v,sx,sy,cw,ch,0,0,scanCv.width,scanCv.height);const code=await zread(g.getImageData(0,0,scanCv.width,scanCv.height));
    if(code&&scanOn){scanStop();fLookup(code);return}}}catch(e){}
  if(scanOn)setTimeout(scanLoop,90)}
-function camRelease(){try{camKeep&&camKeep.getTracks().forEach(t=>t.stop())}catch{}camKeep=null}
-function scanStop(){scanOn=false;try{if(scanStream){if((S.cam||'session')==='session'&&scanStream.getVideoTracks().some(x=>x.readyState==='live')){camKeep=scanStream;scanStream.getTracks().forEach(t=>t.enabled=false)}else{scanStream.getTracks().forEach(t=>t.stop());if(camKeep===scanStream)camKeep=null}}}catch{}scanStream=null;const v=$('scan-v');if(v)v.srcObject=null;$('scan').classList.remove('on')}
+let camT=0;function camRelease(){clearTimeout(camT);try{camKeep&&camKeep.getTracks().forEach(t=>t.stop())}catch{}camKeep=null}
+function scanStop(){scanOn=false;try{if(scanStream){if((S.cam||'session')==='session'&&scanStream.getVideoTracks().some(x=>x.readyState==='live')){camKeep=scanStream;scanStream.getTracks().forEach(t=>t.enabled=false);clearTimeout(camT);camT=setTimeout(camRelease,30000)}else{scanStream.getTracks().forEach(t=>t.stop());if(camKeep===scanStream)camKeep=null}}}catch{}scanStream=null;const v=$('scan-v');if(v)v.srcObject=null;$('scan').classList.remove('on')}
 async function scanPhoto(file){if(!file)return;const meal=fs.meal;$('scan-msg').textContent='Reading the photo…';
  try{let code=await zread(file);
   if(!code){const bmp=await createImageBitmap(file),sc=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);const g=c.getContext('2d');g.drawImage(bmp,0,0,c.width,c.height);code=await zread(g.getImageData(0,0,c.width,c.height))}
@@ -1475,7 +1476,7 @@ function foodInit(){
  $('scan-x').addEventListener('click',scanStop);
  $('scan-p').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';scanPhoto(f)});
  $('scan-f').addEventListener('submit',e=>{e.preventDefault();const c=$('scan-c').value;$('scan-c').value='';scanStop();fLookup(c)});
- addEventListener('pagehide',()=>{if(scanOn||scanStream)scanStop();camRelease()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!scanOn)camRelease()});
+ addEventListener('pagehide',()=>{if(scanOn||scanStream)scanStop();camRelease()});document.addEventListener('focusin',e=>{if(camKeep&&!scanOn&&e.target.matches&&e.target.matches('input,textarea'))camRelease()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!scanOn)camRelease()});
 }
 
 /* ---- food reports ---- */
