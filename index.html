@@ -418,7 +418,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261222.043029';
+const APP_VERSION='20261222.143508';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -747,6 +747,7 @@ function pick(k,pool,w){const blk=Math.floor(w/4),i=k==='A'?blk:k==='B'?Math.flo
 function build(date,day){const w=weekIdx(date),wk=((w%4)+4)%4,D=DAYS[day],items=[];
  D.b.forEach((b,bi)=>b.s.forEach((pool,si)=>{const ex=pick(b.k,pool,w),{s}=scheme(b.k,ex,wk,false,day);items.push({bi,si,k:b.k,ex,sets:Array.from({length:s},()=>({w:null,r:null,d:false}))})}));
  return{id:date+'_'+day,date,day,w,wk,items,warm:[],cool:false,light:false,g:{},notes:'',ts:Date.now()}}
+const didIt=s=>!!(s&&(s.act||s.items.some(i=>doneSets(i).length)));
 const sessList=()=>Object.values(SESS).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.ts-a.ts);
 const doneSets=it=>it.sets.filter(s=>s.d);
 function history(ex,before,excl){const out=[];for(const s of sessList()){if(s.id===excl||s.date>before)continue;for(const it of s.items)if(it.ex===ex&&doneSets(it).length)out.push({s,it})}return out}
@@ -815,7 +816,7 @@ function cardHTML(i){const it=cur.items[i],e=X[it.ex],D=DAYS[cur.day],b=D.b[it.b
  ${info.length?`<p class="hint">${info.join(' · ')}</p>`:''}
  <div class="foot"><button class="lnk" data-act="add" data-i="${i}">+ Add set</button>${it.sets.length>1?`<button class="lnk" data-act="rm" data-i="${i}">Remove set</button>`:''}<details class="why"><summary>Why this</summary>${esc(e.why)}</details></div>
  </article>`}
-function renderToday(){if(cur&&!cur.started&&!cur.swap&&cur.date===today()&&cur.day!==dayOf(today())&&!cur.items.some(i=>doneSets(i).length))openSession(today(),dayOf(today()));const D=DAYS[cur.day];let h=headHTML();
+function renderToday(){if(cur&&cur.act)openSession(today(),dayOf(today()));if(cur&&!cur.started&&!cur.swap&&cur.date===today()&&cur.day!==dayOf(today())&&!cur.items.some(i=>doneSets(i).length))openSession(today(),dayOf(today()));const D=DAYS[cur.day];let h=headHTML();{const A=actsOn(cur.date);h+=A.length?`<section class="block" style="margin-top:10px">${A.map(actCard).join('')}</section>`:'';h+=`<a class="panel tdlink" href="#activity" data-act="actnew" style="margin:10px 0 0"><span><b>${A.length?'Log another activity':'Did a class or something else?'}</b><small>Orangetheory, a Life Time class, a round of golf, a run… log it and it counts as your workout.</small></span><span class="wmore">›</span></a>`}
  h+=`<section class="block"><h3>Warm-up <small>5 min</small></h3><div class="ex"><ul class="list">${D.warm.map((w,i)=>`<li><label><input type="checkbox" data-act="warm" data-i="${i}" id="wu-${i}" ${cur.warm[i]?'checked':''}> ${esc(w)}</label></li>`).join('')}</ul></div></section>`;
  D.b.forEach((b,bi)=>{h+=`<section class="block"><h3>${esc(b.t)} <small>${b.min} min${b.k==='A'||b.k==='B'?' · alternate the two, rest 60s after each pair':''}</small></h3>`;
   if(cur.light&&(b.k==='C'||b.k==='S'))h+=`<p class="skip">Skipped for a light day: no jumps, throws or sprints within 48 hours of a match.</p>`;
@@ -998,10 +999,10 @@ function renderWeight(){const all=Object.values(BODY).sort((a,b)=>a.id<b.id?-1:1
  drawChart($('bchart'),pts,fmt,avg)}
 
 /* ---------- history ---------- */
-function renderHistory(){const L=sessList().filter(s=>s.items.some(i=>doneSets(i).length)||s.notes);
+function renderHistory(){const L=sessList().filter(s=>didIt(s)||s.notes);
  const wk=monday(today()),thisWeek=L.filter(s=>s.date>=wk).length;
  $('app').innerHTML=subnav('history')+`<section class="hero"><h2>History</h2><div class="grid2"><div class="stat"><b>${thisWeek}</b><span>Sessions this week</span></div><div class="stat"><b>${L.length}</b><span>Sessions logged</span></div></div></section>
- <div class="hist">${L.length?L.map(s=>{let t=0,d=0,vol=0;s.items.forEach(it=>{t+=it.sets.length;doneSets(it).forEach(x=>{d++;if(x.w!=null&&x.r)vol+=x.w*x.r})});
+ <div class="hist">${L.length?L.map(s=>{if(s.act)return actCard(s);let t=0,d=0,vol=0;s.items.forEach(it=>{t+=it.sets.length;doneSets(it).forEach(x=>{d++;if(x.w!=null&&x.r)vol+=x.w*x.r})});
   return `<div class="hcard"><div class="row"><h4>${esc(fd(s.date))} · ${esc(DAYS[s.day]?.t||'')}</h4><span class="sp"></span><button class="btn ghost sm" data-act="hopen" data-id="${esc(s.id)}">Open</button><button class="lnk" data-act="hdel" data-id="${esc(s.id)}">Delete</button></div>
   <div class="meta"><span><b>${d}</b>/${t} sets</span>${durMin(s)?`<span><b>${durMin(s)}</b> min</span>`:''}${vol?`<span><b>${Math.round(vol).toLocaleString()}</b> lb moved</span>`:''}<span>Week ${s.wk+1} ${PHASE[s.wk]}</span>${s.light?'<span>Light day</span>':''}</div>${s.notes?`<p class="note" style="margin:0">${esc(s.notes)}</p>`:''}</div>`}).join(''):'<p>No sessions yet. Your first checked-off set starts one.</p>'}</div>`}
 
@@ -1016,6 +1017,42 @@ function renderTime(){const all=[...sessList()].reverse().filter(s=>durMin(s)).m
  <svg class="chart" id="tchart" role="img" aria-label="Workout minutes chart"></svg><p class="note">Orange dashed line: the 38-minute target.</p>
  <section class="block"><h3>By workout</h3>${pts.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Workout</th><th>Minutes</th></tr></thead><tbody>${[...pts].reverse().map(p=>`<tr><td>${esc(fd(p.s.date))}</td><td>${esc(DAYS[p.s.day]?.s||'')}</td><td>${p.v}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Press Start workout on the Today tab, and End workout when you finish. Each one shows up here.</p>'}</section>`;
  drawChart($('tchart'),pts,v=>Math.round(v)+' min',null,38)}
+
+/* ---------- other activities ---------- */
+const ACTS_T=[['otf','Orangetheory',50,'hard'],['class','Group fitness class',55,'mod'],['spin','Cycling / spin',45,'hard'],['yoga','Yoga / Pilates',60,'easy'],['hiit','HIIT / bootcamp',45,'hard'],['lift','Own lifting',45,'mod'],['run','Run',30,'mod'],['swim','Swim',40,'mod'],['golf','Golf round',240,'easy'],['tennis','Tennis',90,'mod'],['pickle','Pickleball',90,'mod'],['hike','Hike / walk',60,'easy'],['sport','Sport / game',60,'mod'],['other','Other',45,'mod']];
+const EFF=[['easy','Easy'],['mod','Moderate'],['hard','Hard']];
+let actSel=null,actDate=null,actForm=null;
+const actType=id=>ACTS_T.find(x=>x[0]===id)||ACTS_T.at(-1);
+const actTitle=s=>s.act.name||actType(s.act.type)[1];
+const actsOn=d=>sessList().filter(s=>s.act&&s.date===d);
+function actCard(s){const A=s.act;return `<div class="hcard"><div class="row"><h4>${esc(fd(s.date))} · ${esc(actTitle(s))}</h4><span class="sp"></span><button class="btn ghost sm" data-act="hopen" data-id="${esc(s.id)}">Edit</button></div>
+ <div class="meta"><span class="pill pl" style="padding:2px 8px">Activity</span><span><b>${A.min}</b> min</span><span>${(EFF.find(e=>e[0]===A.eff)||EFF[1])[1]}</span>${A.kcal?`<span><b>${A.kcal}</b> cal burned</span>`:''}</div>${s.notes?`<p class="note" style="margin:0">${esc(s.notes)}</p>`:''}</div>`}
+function renderActivity(){const ex=actSel&&SESS[actSel]&&SESS[actSel].act?SESS[actSel]:null;
+ if(!actForm||actForm.id!==(ex?ex.id:null))actForm=ex?{id:ex.id,type:ex.act.type,name:ex.act.name||'',date:ex.date,min:ex.act.min,eff:ex.act.eff,kcal:ex.act.kcal||'',notes:ex.notes||''}:{id:null,type:'otf',name:'',date:actDate||today(),min:50,eff:'hard',kcal:'',notes:''};
+ const F=actForm;
+ $('app').innerHTML=`<section class="hero"><a class="back" href="#today">‹ Workout</a><h2>${ex?'Edit activity':'Log an activity'}</h2><p class="note" style="margin:0;font-size:15px">Counts as a workout for your streak, weekly goal and history.</p></section>
+ <h5 class="sh">What did you do?</h5><div class="spk">${ACTS_T.map(([id,t])=>`<button data-ac="type" data-v="${id}" aria-pressed="${F.type===id}">${F.type===id?'✓ ':''}${t}</button>`).join('')}</div>
+ <form id="act-f" class="fform" style="margin-top:14px">
+  <label class="fld">Name <span style="font-weight:400">(optional)</span><input id="ac-name" maxlength="60" value="${esc(F.name)}" placeholder="${F.type==='class'?'e.g. Life Time GTX, Body Pump':F.type==='otf'?'e.g. Orangetheory 2G':'e.g. '+esc(actType(F.type)[1])}"></label>
+  <div class="grid2"><label class="fld">Date<input id="ac-date" type="date" value="${F.date}" max="${today()}" required></label><label class="fld">Minutes<input id="ac-min" inputmode="numeric" value="${F.min}" required></label></div>
+  <h5 class="sh" style="margin-top:4px">How hard?</h5><div class="seg" role="group" aria-label="Effort">${EFF.map(([v,t])=>`<button type="button" data-ac="eff" data-v="${v}" aria-pressed="${F.eff===v}">${t}</button>`).join('')}</div>
+  <label class="fld">Calories burned <span style="font-weight:400">(optional, from your watch)</span><input id="ac-kcal" inputmode="numeric" value="${F.kcal}"></label>
+  <label class="fld">Notes<textarea id="ac-notes" rows="2" placeholder="Splat points, how it felt…">${esc(F.notes)}</textarea></label>
+  <button class="btn acc big" type="submit">${ex?'Save':'Log it'}</button>
+  ${ex?'<button class="btn ghost" type="button" data-ac="del" style="color:var(--bad)">Delete</button>':''}
+  <p class="note" id="ac-msg" style="margin:0;text-align:center"></p></form>`}
+function actRead(){const F=actForm;F.name=$('ac-name').value.trim();F.date=$('ac-date').value||today();F.min=$('ac-min').value;F.kcal=$('ac-kcal').value;F.notes=$('ac-notes').value}
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-ac]');if(!t||view!=='activity')return;const a=t.dataset.ac;actRead();
+ if(a==='type'){const T=actType(t.dataset.v);if(!actForm.id&&actForm.type!==T[0]){actForm.min=T[2];actForm.eff=T[3]}actForm.type=T[0];renderActivity();return}
+ if(a==='eff'){actForm.eff=t.dataset.v;renderActivity();return}
+ if(a==='del'){const id=actForm.id;ask('Delete this activity?',()=>{delete SESS[id];clearTimeout(timers['sessions/'+id]);delete timers['sessions/'+id];delete queued['sessions/'+id];chain=chain.then(()=>store.del('sessions',id)).catch(()=>{});actForm=null;actSel=null;location.hash='#history'});return}});
+document.addEventListener('submit',ev=>{if(ev.target.id!=='act-f')return;ev.preventDefault();actRead();const F=actForm,min=Math.round(+F.min);
+ if(!(min>0&&min<=1440)){$('ac-msg').textContent='Enter the minutes, like 50.';return}if(F.date>today()){$('ac-msg').textContent="That date hasn't happened yet.";return}
+ const old=F.id&&SESS[F.id],id=old?old.id:F.date+'_act'+Date.now().toString(36),start=old&&old.date===F.date?old.started:pd(F.date).getTime()+12*3600e3,w=weekIdx(F.date);
+ const s={id,date:F.date,day:'act',w,wk:((w%4)+4)%4,items:[],warm:[],notes:F.notes.slice(0,500),ts:Date.now(),started:start,ended:start+min*60000,act:{type:F.type,name:F.name.slice(0,60),min,eff:F.eff,kcal:Math.max(0,Math.round(+F.kcal))||0}};
+ SESS[id]=s;save('sessions',s,0);actForm=null;actSel=null;
+ $('app').innerHTML=`<section class="hero" style="text-align:center;gap:10px;padding-top:40px"><div style="font-size:44px">✓</div><h2>${esc(actTitle(s))} logged</h2><p class="note" style="margin:0;font-size:15px">${min} min on ${esc(fd(s.date))}. It counts toward your streak and weekly goal.</p>
+  <a class="btn acc big" href="#home" style="display:flex;justify-content:center;text-decoration:none;margin-top:10px">Done</a></section>`;scrollTo(0,0)});
 
 /* ---------- plan ---------- */
 function weekTable(off=0){const L=[];const mon=pd(monday(today())),keep=cur;mon.setDate(mon.getDate()+7*off);let out='';
@@ -1046,7 +1083,7 @@ function renderPlan(){const w=weekIdx(today()),wk=((w%4)+4)%4,blk=Math.floor(w/4
  <section class="block"><h3>How it works</h3><div class="pdays">${rules.map(([b,t])=>`<details class="pday"><summary><span style="font-weight:600">${b}</span><i></i></summary><p class="why" style="margin:2px 0 4px">${t}</p></details>`).join('')}</div></section>`}
 
 /* ---------- streak ---------- */
-function streakInfo(){const td=today(),mon=monday(td),goal=tplan().min,done=new Set(sessList().filter(x=>x.items.some(i=>doneSets(i).length)).map(x=>x.date));
+function streakInfo(){const td=today(),mon=monday(td),goal=tplan().min,done=new Set(sessList().filter(didIt).map(x=>x.date));
  const cnt=m=>{let n=0;const d=pd(m);for(let i=0;i<7;i++){if(done.has(ymd(d)))n++;d.setDate(d.getDate()+1)}return n};
  const now=cnt(mon),met=now>=goal;let streak=met?1:0;const m=pd(mon);for(let i=0;i<520;i++){m.setDate(m.getDate()-7);if(cnt(ymd(m))>=goal)streak++;else break}
  return{streak,now,goal,met}}
@@ -1057,7 +1094,7 @@ function flames(n,cls=''){const L=[[1,3,'#8b5cf6'],[.74,2,'#ff9f43'],[.5,1,'#22c
 function renderHome(){const td=today(),dk=dayOf(td),D=DAYS[dk],mon=monday(td),hr=new Date().getHours();
  const greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
  const ts=SESS[td+'_'+dk],tp=ts?stats(ts):null,w=weekIdx(td),wk=((w%4)+4)%4;
- const logged=x=>x.items.some(i=>doneSets(i).length);
+ const logged=didIt;
  const all=sessList().filter(logged);
  const thisWeek=all.filter(x=>x.date>=mon&&x.date<=td);
  const weekMin=thisWeek.reduce((a,x)=>a+(durMin(x)||0),0);
@@ -1067,6 +1104,7 @@ function renderHome(){const td=today(),dk=dayOf(td),D=DAYS[dk],mon=monday(td),hr
   const before=history(it.ex,x.date,x.id).filter(h=>h.s.date<x.date||h.s.ts<x.ts).flatMap(h=>doneSets(h.it).filter(y=>y.w!=null).map(y=>y.w));if(before.length&&top>Math.max(...before)&&!prs.some(p=>p.ex===it.ex))prs.push({ex:it.ex,w:top,d:x.date})}));
  let fdays=0;const days=['mon','tue','wed','thu','fri','sat','sun'].map((k,i)=>{const d=pd(mon);d.setDate(d.getDate()+i);const id=ymd(d),done=all.some(x=>x.date===id),isT=id===td,lbl='MTWTFSS'[i],fl=!!(FOOD[id]&&FOOD[id].items.length);if(fl&&id<=td)fdays++;return `<div class="wd${done?' done':''}${isT?' now':''}"><span>${lbl}</span><i>${done?'<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg>':''}</i><b class="${fl?'on':''}"></b></div>`}).join('');
  let state='Start workout',sub=`${D.b.reduce((a,b)=>a+b.min,0)+7} min · ${D.b.reduce((a,b)=>a+b.s.length,0)} exercises`;
+ {const TA=actsOn(td);if(TA.length&&!(ts&&ts.started))sub='Done: '+TA.map(actTitle).join(', ')+" · counts as today's workout"}
  if(ts&&ts.ended){state='View summary';sub=`Done · ${durMin(ts)} min · ${tp.sets} sets`}else if(ts&&ts.started){state='Continue workout';sub=`${tp.sets} sets done so far`}
  $('app').innerHTML=`<section class="hero" style="gap:4px"><p class="note" style="margin:0;font-size:14px">${esc(fd(td,{weekday:'long',month:'long',day:'numeric'}))}</p><h2>${greet}${AUTH&&AUTH.name&&store.mode==='cloud'?', '+esc(AUTH.name.split(' ')[0]):''}</h2></section>
  ${S.plan?'':`<a class="panel tdlink" href="#program" style="margin:6px 0 0"><span><b>Tailor your workouts</b><small>Tell the app what you're training for, how many days a week, and your experience. Right now you're on the golf + tennis plan.</small></span><span class="wmore">›</span></a>`}
@@ -1140,8 +1178,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
 document.addEventListener('click',e=>{if(menu.classList.contains('on')&&e.target.isConnected&&!e.target.closest('header.top'))setMenu(false)});
 
 /* ---------- routing + events ---------- */
-const VIEWS={compete:renderCompete,addfriend:renderAddFriend,comp:renderComp,compnew:renderCompNew,join:renderJoin,meals:renderMeals,setup:renderSetup,program:renderProgram,home:renderHome,food:renderFood,nutrition:renderNutrition,tdee:renderTdee,settings:renderSettings,today:renderToday,history:renderHistory,lifts:renderLifts,time:renderTime,weight:renderWeight,plan:renderPlan};
-function route(){if(needSetup()){view='setup';document.body.classList.add('onb');$('vname').textContent='Setup';document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current','false'));scrollTo(0,0);renderSetup();return}document.body.classList.remove('onb');let h=location.hash.slice(1);if(store.mode==='cloud'&&localStorage.getItem('tlog:join'))h='join';else if(store.mode==='cloud'&&localStorage.getItem('tlog:friend'))h='addfriend';if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts','nutrition'].includes(view)?'reports':view==='tdee'?'food':['program','meals','compete','comp','compnew','join','addfriend'].includes(view)?'plan':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',food:'Food',today:'Workout',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];if(view==='plan')planSel=null;if(view==='food')fdate=null;scrollTo(0,0);if(view==='today'&&!cur){const o=Object.values(SESS).find(x=>x.date===today()&&x.started&&!x.ended);if(o)cur=o;else openSession(today(),dayOf(today()))}VIEWS[view]()}
+const VIEWS={activity:renderActivity,compete:renderCompete,addfriend:renderAddFriend,comp:renderComp,compnew:renderCompNew,join:renderJoin,meals:renderMeals,setup:renderSetup,program:renderProgram,home:renderHome,food:renderFood,nutrition:renderNutrition,tdee:renderTdee,settings:renderSettings,today:renderToday,history:renderHistory,lifts:renderLifts,time:renderTime,weight:renderWeight,plan:renderPlan};
+function route(){if(needSetup()){view='setup';document.body.classList.add('onb');$('vname').textContent='Setup';document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current','false'));scrollTo(0,0);renderSetup();return}document.body.classList.remove('onb');let h=location.hash.slice(1);if(store.mode==='cloud'&&localStorage.getItem('tlog:join'))h='join';else if(store.mode==='cloud'&&localStorage.getItem('tlog:friend'))h='addfriend';if(h==='reports'){h=REP.some(r=>r[0]===repLast)?repLast:'lifts'}view=VIEWS[h]?h:'home';const grp=['history','time','weight','lifts','nutrition'].includes(view)?'reports':view==='tdee'?'food':view==='activity'?'today':['program','meals','compete','comp','compnew','join','addfriend'].includes(view)?'plan':view;document.querySelectorAll('#menu a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+grp?'page':'false'));$('vname').textContent={home:'Home',food:'Food',today:'Workout',lifts:'Lifts',plan:'Plan',reports:'Reports',settings:'Settings'}[grp];if(view==='plan')planSel=null;if(view==='food')fdate=null;scrollTo(0,0);if(view==='today'&&!cur){const o=Object.values(SESS).find(x=>x.date===today()&&x.started&&!x.ended);if(o)cur=o;else openSession(today(),dayOf(today()))}VIEWS[view]()}
 addEventListener('hashchange',route);
 let lastW=0,ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lastW)return;lastW=w;if(['lifts','weight','time','nutrition'].includes(view))VIEWS[view]()});
 let confirmCb=null;function ask(t,cb){$('modal-t').textContent=t;confirmCb=cb;$('modal').classList.add('on');$('modal-yes').focus()}
@@ -1160,7 +1198,8 @@ $('app').addEventListener('click',ev=>{const t=ev.target.closest('[data-act]');i
  else if(a==='trange'){tm.range=t.dataset.v;renderTime()}
  else if(a==='brange'){bw.range=t.dataset.v;renderWeight()}
  else if(a==='bwdel'){const id=t.dataset.id;ask(`Delete the ${fd(id)} weigh-in?`,()=>{delete BODY[id];chain=chain.then(()=>store.del('body',id)).catch(()=>{});renderWeight()})}
- else if(a==='hopen'){cur=SESS[t.dataset.id];location.hash='today'}
+ else if(a==='actnew'){actSel=null;actDate=cur&&cur.date&&cur.date<=today()?cur.date:today()}
+ else if(a==='hopen'){const x=SESS[t.dataset.id];if(x&&x.act){actSel=x.id;location.hash='activity'}else{cur=x;location.hash='today'}}
  else if(a==='hdel'){const id=t.dataset.id;ask(`Delete the ${fd(SESS[id].date)} session? This can't be undone.`,()=>{delete SESS[id];clearTimeout(timers['sessions/'+id]);delete timers['sessions/'+id];delete queued['sessions/'+id];chain=chain.then(()=>store.del('sessions',id)).catch(()=>{});if(cur?.id===id)cur=null;renderHistory()})}
  else if(a==='planwk'){planSel=+t.dataset.v;const y=scrollY;renderPlan();scrollTo(0,y)}
  else if(a==='setwk'){const n=+t.dataset.n,d=pd(monday(today()));d.setDate(d.getDate()-7*(n-1));S.start=ymd(d);saveS();if(cur&&!SESS[cur.id])cur=null;renderSettings()}

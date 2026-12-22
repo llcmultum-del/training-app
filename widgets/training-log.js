@@ -42,7 +42,7 @@ function totals(items) { const t = { k: 0, p: 0, c: 0, f: 0 }; (items || []).for
 function monday(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function streak(sessions, plan) {
   const days = Math.max(1, Math.min(7, Math.round(+(plan && plan.days)) || 5)), goal = Math.max(1, Math.min(7, +(plan && plan.min) || Math.min(3, days)));
-  const done = new Set(sessions.filter(s => (s.items || []).some(i => (i.sets || []).some(x => x.d))).map(s => s.date));
+  const done = new Set(sessions.filter(s => s.act || (s.items || []).some(i => (i.sets || []).some(x => x.d))).map(s => s.date));
   const cnt = m => { let n = 0; const d = new Date(m); for (let i = 0; i < 7; i++) { if (done.has(ymd(d))) n++; d.setDate(d.getDate() + 1); } return n; };
   const mon = monday(new Date()), now = cnt(mon); let st = now >= goal ? 1 : 0; const m = new Date(mon);
   for (let i = 0; i < 520; i++) { m.setDate(m.getDate() - 7); if (cnt(m) >= goal) st++; else break; }
