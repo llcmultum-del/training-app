@@ -418,7 +418,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261222.143508';
+const APP_VERSION='20261223.040840';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1021,14 +1021,27 @@ function renderTime(){const all=[...sessList()].reverse().filter(s=>durMin(s)).m
 /* ---------- other activities ---------- */
 const ACTS_T=[['otf','Orangetheory',50,'hard'],['class','Group fitness class',55,'mod'],['spin','Cycling / spin',45,'hard'],['yoga','Yoga / Pilates',60,'easy'],['hiit','HIIT / bootcamp',45,'hard'],['lift','Own lifting',45,'mod'],['run','Run',30,'mod'],['swim','Swim',40,'mod'],['golf','Golf round',240,'easy'],['tennis','Tennis',90,'mod'],['pickle','Pickleball',90,'mod'],['hike','Hike / walk',60,'easy'],['sport','Sport / game',60,'mod'],['other','Other',45,'mod']];
 const EFF=[['easy','Easy'],['mod','Moderate'],['hard','Hard']];
+/* typical MET values (easy / moderate / hard), from the Compendium of Physical Activities */
+const METS={otf:[6,8,9.5],class:[4.5,6,8],spin:[5.5,7.5,10],yoga:[2.5,3,4],hiit:[6,8,10],lift:[3.5,5,6],run:[7,9.5,11.5],swim:[5,7,9.5],golf:[3.5,4.3,4.8],tennis:[5,7,8],pickle:[4,5,6],hike:[3.5,5,6.5],sport:[5,7,9],other:[3.5,5,7]};
+function actBase(type,eff,min){const P=prof(),lb=+P.lb||lastBW(),age=+P.age,h=(+P.ft||0)*12+(+P.inch||0),met=(METS[type]||METS.other)[Math.max(0,EFF.findIndex(e=>e[0]===eff))];
+ const okLb=lb>=70&&lb<=600,full=okLb&&age>=13&&age<=100&&h>=48&&h<=96,kg=(okLb?lb:170)/2.20462;
+ const k=full?met*(10*kg+6.25*h*2.54-5*age+(P.sex==='f'?-161:5))/1440*min:met*kg*min/60;return{k,full,lb:okLb?lb:null}}
+function actCal(skip){const L=sessList().filter(x=>x.act&&x.id!==skip&&x.act.src!=='est'&&x.act.kcal>0).slice(0,5);
+ const r=L.map(x=>{const b=actBase(x.act.type,x.act.eff,x.act.min).k;return b>0?Math.max(.5,Math.min(2,x.act.kcal/b)):1});const n=r.length,avg=n?r.reduce((a,b)=>a+b,0)/n:1;
+ return{n,f:Math.max(.6,Math.min(1.6,1+(avg-1)*n/5))}}
+function actEst(type,eff,min,skip){const B=actBase(type,eff,+min||0),C=actCal(skip);return Object.assign({est:Math.round(B.k*C.f/5)*5},B,C)}
+function actEstHTML(F){const E=actEst(F.type,F.eff,F.min,F.id),w=+F.kcal>0;
+ return `<div class="row" style="align-items:baseline"><b style="font-size:17px">${w?'Using your watch: '+Math.round(+F.kcal):'≈ '+E.est} cal</b><span class="sp"></span>${w?`<small class="note">estimate ≈ ${E.est}</small>`:''}</div>
+ <p class="note" style="margin:4px 0 0">${esc(actType(F.type)[1])} · ${+F.min||0} min · ${(EFF.find(e=>e[0]===F.eff)||EFF[1])[1].toLowerCase()}${E.lb?' · '+Math.round(E.lb)+' lb':''}. ${E.full?'Uses your height, weight, age and sex.':'<a href="#tdee">Add your height, weight and age</a> for a closer estimate.'}</p>
+ <p class="note" style="margin:4px 0 0">${E.n>=5?`Tuned to your watch: your last 5 readings run ${Math.round(Math.abs(E.f-1)*100)}% ${E.f>=1?'above':'below'} the typical burn.`:E.n?`Tuning to your watch: ${E.n} of 5 readings so far.`:'Have a watch? Enter its number on your next 5 workouts and the estimate tunes itself to you.'}</p>`}
 let actSel=null,actDate=null,actForm=null;
 const actType=id=>ACTS_T.find(x=>x[0]===id)||ACTS_T.at(-1);
 const actTitle=s=>s.act.name||actType(s.act.type)[1];
 const actsOn=d=>sessList().filter(s=>s.act&&s.date===d);
 function actCard(s){const A=s.act;return `<div class="hcard"><div class="row"><h4>${esc(fd(s.date))} · ${esc(actTitle(s))}</h4><span class="sp"></span><button class="btn ghost sm" data-act="hopen" data-id="${esc(s.id)}">Edit</button></div>
- <div class="meta"><span class="pill pl" style="padding:2px 8px">Activity</span><span><b>${A.min}</b> min</span><span>${(EFF.find(e=>e[0]===A.eff)||EFF[1])[1]}</span>${A.kcal?`<span><b>${A.kcal}</b> cal burned</span>`:''}</div>${s.notes?`<p class="note" style="margin:0">${esc(s.notes)}</p>`:''}</div>`}
+ <div class="meta"><span class="pill pl" style="padding:2px 8px">Activity</span><span><b>${A.min}</b> min</span><span>${(EFF.find(e=>e[0]===A.eff)||EFF[1])[1]}</span><span><b>${A.src==='est'||!A.kcal?'≈'+(A.kcal||actEst(A.type,A.eff,A.min,s.id).est):A.kcal}</b> cal${A.src==='watch'||A.kcal&&!A.src?' (watch)':''}</span></div>${s.notes?`<p class="note" style="margin:0">${esc(s.notes)}</p>`:''}</div>`}
 function renderActivity(){const ex=actSel&&SESS[actSel]&&SESS[actSel].act?SESS[actSel]:null;
- if(!actForm||actForm.id!==(ex?ex.id:null))actForm=ex?{id:ex.id,type:ex.act.type,name:ex.act.name||'',date:ex.date,min:ex.act.min,eff:ex.act.eff,kcal:ex.act.kcal||'',notes:ex.notes||''}:{id:null,type:'otf',name:'',date:actDate||today(),min:50,eff:'hard',kcal:'',notes:''};
+ if(!actForm||actForm.id!==(ex?ex.id:null))actForm=ex?{id:ex.id,type:ex.act.type,name:ex.act.name||'',date:ex.date,min:ex.act.min,eff:ex.act.eff,kcal:ex.act.src==='est'?'':ex.act.kcal||'',notes:ex.notes||''}:{id:null,type:'otf',name:'',date:actDate||today(),min:50,eff:'hard',kcal:'',notes:''};
  const F=actForm;
  $('app').innerHTML=`<section class="hero"><a class="back" href="#today">‹ Workout</a><h2>${ex?'Edit activity':'Log an activity'}</h2><p class="note" style="margin:0;font-size:15px">Counts as a workout for your streak, weekly goal and history.</p></section>
  <h5 class="sh">What did you do?</h5><div class="spk">${ACTS_T.map(([id,t])=>`<button data-ac="type" data-v="${id}" aria-pressed="${F.type===id}">${F.type===id?'✓ ':''}${t}</button>`).join('')}</div>
@@ -1036,7 +1049,8 @@ function renderActivity(){const ex=actSel&&SESS[actSel]&&SESS[actSel].act?SESS[a
   <label class="fld">Name <span style="font-weight:400">(optional)</span><input id="ac-name" maxlength="60" value="${esc(F.name)}" placeholder="${F.type==='class'?'e.g. Life Time GTX, Body Pump':F.type==='otf'?'e.g. Orangetheory 2G':'e.g. '+esc(actType(F.type)[1])}"></label>
   <div class="grid2"><label class="fld">Date<input id="ac-date" type="date" value="${F.date}" max="${today()}" required></label><label class="fld">Minutes<input id="ac-min" inputmode="numeric" value="${F.min}" required></label></div>
   <h5 class="sh" style="margin-top:4px">How hard?</h5><div class="seg" role="group" aria-label="Effort">${EFF.map(([v,t])=>`<button type="button" data-ac="eff" data-v="${v}" aria-pressed="${F.eff===v}">${t}</button>`).join('')}</div>
-  <label class="fld">Calories burned <span style="font-weight:400">(optional, from your watch)</span><input id="ac-kcal" inputmode="numeric" value="${F.kcal}"></label>
+  <h5 class="sh" style="margin-top:4px">Calories burned</h5><div class="panel" id="ac-est" style="margin:0">${actEstHTML(F)}</div>
+  <label class="fld">Watch calories <span style="font-weight:400">(optional)</span><input id="ac-kcal" inputmode="numeric" value="${F.kcal}" placeholder="Leave blank to use the estimate"></label>
   <label class="fld">Notes<textarea id="ac-notes" rows="2" placeholder="Splat points, how it felt…">${esc(F.notes)}</textarea></label>
   <button class="btn acc big" type="submit">${ex?'Save':'Log it'}</button>
   ${ex?'<button class="btn ghost" type="button" data-ac="del" style="color:var(--bad)">Delete</button>':''}
@@ -1046,10 +1060,11 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-ac]');if
  if(a==='type'){const T=actType(t.dataset.v);if(!actForm.id&&actForm.type!==T[0]){actForm.min=T[2];actForm.eff=T[3]}actForm.type=T[0];renderActivity();return}
  if(a==='eff'){actForm.eff=t.dataset.v;renderActivity();return}
  if(a==='del'){const id=actForm.id;ask('Delete this activity?',()=>{delete SESS[id];clearTimeout(timers['sessions/'+id]);delete timers['sessions/'+id];delete queued['sessions/'+id];chain=chain.then(()=>store.del('sessions',id)).catch(()=>{});actForm=null;actSel=null;location.hash='#history'});return}});
+document.addEventListener('input',ev=>{if(view!=='activity'||!actForm||!['ac-min','ac-kcal'].includes(ev.target.id))return;actRead();$('ac-est').innerHTML=actEstHTML(actForm)});
 document.addEventListener('submit',ev=>{if(ev.target.id!=='act-f')return;ev.preventDefault();actRead();const F=actForm,min=Math.round(+F.min);
  if(!(min>0&&min<=1440)){$('ac-msg').textContent='Enter the minutes, like 50.';return}if(F.date>today()){$('ac-msg').textContent="That date hasn't happened yet.";return}
  const old=F.id&&SESS[F.id],id=old?old.id:F.date+'_act'+Date.now().toString(36),start=old&&old.date===F.date?old.started:pd(F.date).getTime()+12*3600e3,w=weekIdx(F.date);
- const s={id,date:F.date,day:'act',w,wk:((w%4)+4)%4,items:[],warm:[],notes:F.notes.slice(0,500),ts:Date.now(),started:start,ended:start+min*60000,act:{type:F.type,name:F.name.slice(0,60),min,eff:F.eff,kcal:Math.max(0,Math.round(+F.kcal))||0}};
+ const s={id,date:F.date,day:'act',w,wk:((w%4)+4)%4,items:[],warm:[],notes:F.notes.slice(0,500),ts:Date.now(),started:start,ended:start+min*60000,act:(()=>{const wk=Math.max(0,Math.round(+F.kcal))||0;return{type:F.type,name:F.name.slice(0,60),min,eff:F.eff,kcal:wk||actEst(F.type,F.eff,min,F.id).est,src:wk?'watch':'est'}})()};
  SESS[id]=s;save('sessions',s,0);actForm=null;actSel=null;
  $('app').innerHTML=`<section class="hero" style="text-align:center;gap:10px;padding-top:40px"><div style="font-size:44px">✓</div><h2>${esc(actTitle(s))} logged</h2><p class="note" style="margin:0;font-size:15px">${min} min on ${esc(fd(s.date))}. It counts toward your streak and weekly goal.</p>
   <a class="btn acc big" href="#home" style="display:flex;justify-content:center;text-decoration:none;margin-top:10px">Done</a></section>`;scrollTo(0,0)});
@@ -1275,19 +1290,22 @@ const COMMON=[
 
 const fKeys=['k','p','c','f','fi','su','na'];
 /* ---- serving units ---- */
-const WU={g:1,oz:28.3495};const VU={ml:1,floz:29.5735,cup:236.588,tbsp:14.7868,tsp:4.92892};
-const ULBL={s:'Serving',g:'g',oz:'oz',cup:'cup',tbsp:'tbsp',tsp:'tsp',floz:'fl oz',ml:'ml'};
-const USTEP={s:.5,g:10,oz:.5,cup:.25,tbsp:.5,tsp:.5,floz:1,ml:25};
+const WU={g:1,oz:28.3495,lb:453.592};const VU={ml:1,floz:29.5735,cup:236.588,tbsp:14.7868,tsp:4.92892};
+const ULBL={s:'Serving',g:'g',oz:'oz',lb:'lb',cup:'cup',tbsp:'tbsp',tsp:'tsp',floz:'fl oz',ml:'ml'};
+const USTEP={s:.5,pc:1,lb:.25,g:10,oz:.5,cup:.25,tbsp:.5,tsp:.5,floz:1,ml:25};
 function pnum(t){t=t.trim().replace(',','.');let m=t.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+m[2]/m[3];m=t.match(/^(\d+)\/(\d+)$/);if(m)return m[1]/m[2];return parseFloat(t)}
 function parseVol(l){l=String(l||'').toLowerCase().replace(/½/g,' 1/2').replace(/¼/g,' 1/4').replace(/¾/g,' 3/4').replace(/⅓/g,' 1/3').replace(/⅔/g,' 2/3').replace(/\s+/g,' ');
  const N='(\\d+\\s\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?)';
  for(const [f,re] of [[1,'ml|milliliters?|millilitres?'],[1000,'l|liters?|litres?'],[29.5735,'fl\\.? ?oz|fluid ounces?'],[236.588,'cups?'],[14.7868,'tbsps?|tablespoons?|tbs|tbl'],[4.92892,'tsps?|teaspoons?']]){
   const m=l.match(new RegExp(N+' ?(?:'+re+')(?![a-z])'));if(m){const v=pnum(m[1]);if(v>0)return v*f}}return null}
+const PCSKIP=/^(g|grams?|oz|ounces?|ml|l|lb|lbs|cups?|tbsps?|tsps?|tablespoons?|teaspoons?|fl|serving|servings|portion|container|can|bottle|package|pack|pkg|bag|box|jar|side|small|medium|large|regular|entry)$/;
+function parsePc(sv){if(!sv||!sv.l)return null;const l=String(sv.l).toLowerCase().replace(/½/g,'0.5').replace(/¼/g,'0.25');const m=l.match(/^\s*(\d+(?:[.,]\d+)?)\s+([a-z]+)/);if(!m)return null;const n=parseFloat(m[1].replace(',','.')),w=m[2];if(!(n>=1&&n<=100)||PCSKIP.test(w))return null;return{n,w:w.length>3&&/[^s]s$/.test(w)?w.replace(/(ch|sh|x)es$/,'$1').replace(/ies$/,'y').replace(/s$/,''):w}}
+function uLbl(u,e){return u==='s'?'Serving':u==='pc'?(parsePc(e.serv)||{w:'piece'}).w:ULBL[u]}
 function servMl(sv){if(!sv)return null;if(sv.ml)return sv.ml;return parseVol(sv.l)}
-function fUnits(e){const u=['s'];if(e.serv.g)u.push('g','oz');if(servMl(e.serv))u.push('cup','tbsp','tsp','floz','ml');return u}
-function toServ(q,u,sv){if(u==='s')return q;if(WU[u])return sv.g?q*WU[u]/sv.g:q;if(VU[u]){const ml=servMl(sv);return ml?q*VU[u]/ml:q}return q}
-function fromServ(s,u,sv){if(u==='s')return s;if(WU[u])return s*sv.g/WU[u];if(VU[u])return s*servMl(sv)/VU[u];return s}
-function uRound(v,u){return u==='g'||u==='ml'?Math.round(v):u==='cup'?Math.round(v*100)/100:Math.round(v*10)/10}
+function fUnits(e){const u=['s'];{const P=parsePc(e.serv);if(P&&P.n>1)u.push('pc')}if(e.serv.g)u.push('g','oz','lb');if(servMl(e.serv))u.push('cup','tbsp','tsp','floz','ml');return u}
+function toServ(q,u,sv){if(u==='s')return q;if(u==='pc'){const P=parsePc(sv);return P?q/P.n:q}if(WU[u])return sv.g?q*WU[u]/sv.g:q;if(VU[u]){const ml=servMl(sv);return ml?q*VU[u]/ml:q}return q}
+function fromServ(s,u,sv){if(u==='s')return s;if(u==='pc'){const P=parsePc(sv);return P?s*P.n:s}if(WU[u])return s*sv.g/WU[u];if(VU[u])return s*servMl(sv)/VU[u];return s}
+function uRound(v,u){return u==='g'||u==='ml'?Math.round(v):u==='cup'||u==='lb'?Math.round(v*100)/100:Math.round(v*10)/10}
 function frac(v){const w=Math.floor(v),r=v-w,F=[[.25,'¼'],[.33,'⅓'],[.5,'½'],[.67,'⅔'],[.75,'¾']].find(([x])=>Math.abs(r-x)<.02);if(Math.abs(r)<.02)return String(w);return F?(w?w:'')+F[1]:String(r1(v))}
 function fmult(e){return toServ(e.q,e.u||'s',e.serv)}
 function ftot(items){const t={k:0,p:0,c:0,f:0,fi:0,su:0,na:0};items.forEach(e=>{const m=fmult(e);fKeys.forEach(k=>{t[k]+=(e.per[k]||0)*m})});return t}
@@ -1299,7 +1317,7 @@ function lastBW(){const b=Object.values(BODY).sort((a,c)=>a.id<c.id?-1:1).at(-1)
 function fsuggest(goal){const bw=lastBW()||180,R=typeof tdeeCalc==='function'&&S.prof?tdeeCalc():null;const k=Math.round(((R?R.tdee:bw*15)+(goal==='lose'?-500:goal==='gain'?250:0))/50)*50;
  const M=macrosFor(k,bw,goal==='lose'?-1:0,(S.prof&&S.prof.sty)||'cus');return{k,p:M.p,c:M.c,f:M.f}}
 function mealNow(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'b':h<15.5?'l':h<21?'d':'s'}
-function fservTxt(e){if(e.serv.l==='entry')return'';const u=e.u||'s';if(u==='s')return `${r1(e.q)===1?'':r1(e.q)+' × '}${e.serv.l}`;return `${['cup','tbsp','tsp','oz','floz'].includes(u)?frac(e.q):r1(e.q)} ${ULBL[u]}`}
+function fservTxt(e){if(e.serv.l==='entry')return'';const u=e.u||'s';if(u==='s')return `${r1(e.q)===1?'':r1(e.q)+' × '}${e.serv.l}`;return `${['cup','tbsp','tsp','oz','floz','lb'].includes(u)?frac(e.q):r1(e.q)} ${uLbl(u,e)}${u==='pc'&&e.q!==1?'s':''}`}
 
 /* ---- Open Food Facts (free, open food database) ---- */
 function offFood(p){if(!p)return null;const n=p.nutriments||{},name=(p.product_name||p.product_name_en||p.generic_name||'').trim();if(!name)return null;
@@ -1316,7 +1334,7 @@ async function offGet(code){const r=await fetch(`https://world.openfoodfacts.org
  if(r.status===404)return null;if(!r.ok)throw new Error('net');const j=await r.json();return j.status===1?offFood(Object.assign({code},j.product)):null}
 const offCache={};
 async function offSearch(q){if(offCache[q])return offCache[q];let list=null;
- try{const r=await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=25&fields=${OFF_FIELDS}`);if(r.ok){const j=await r.json();if(Array.isArray(j.hits))list=j.hits}}catch{}
+ try{const r=await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=40&fields=${OFF_FIELDS}`);if(r.ok){const j=await r.json();if(Array.isArray(j.hits))list=j.hits}}catch{}
  if(!list){const r=await fetch(`https://us.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);if(!r.ok)throw new Error('net');list=(await r.json()).products||[]}
  const out=[],seen=new Set();list.forEach(p=>{if(Array.isArray(p.brands))p=Object.assign({},p,{brands:p.brands.map(b=>String(b).replace(/^[a-z]{2}:/,'')).join(', ')});const f=offFood(p);if(f&&!seen.has(f.id)){seen.add(f.id);out.push(f)}});return offCache[q]=out}
 
@@ -1358,7 +1376,7 @@ function fAdd(meal){fs={mode:'add',meal:meal||mealNow(),q:'',list:[],online:[],s
 function fnorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\b(the|with|and|of|a)\b/g,' ').split(/\s+/).filter(Boolean).sort().join(' ')}
 function fdedupe(arr){const out=[],seen=new Map();arr.forEach(f=>{const key=fnorm(f.name)+'|'+fnorm(f.brand),k100=f.serv.g?f.per.k/f.serv.g*100:f.per.k;
  const prev=seen.get(key);if(prev&&prev.some(x=>Math.abs(x-k100)<=Math.max(3,k100*.06)))return;seen.set(key,(prev||[]).concat(k100));
- const nk=fnorm(f.name);if(out.filter(o=>fnorm(o.name)===nk).length>=2)return;out.push(f)});return out}
+ const nk=fnorm(f.name);if(out.filter(o=>fnorm(o.name)===nk).length>=4)return;out.push(f)});return out}
 function frank(q){return f=>{const n=f.name.toLowerCase();return n.startsWith(q)?0:n.split(/[ ,]+/).some(w=>w.startsWith(q.split(' ')[0]))?1:2}}
 function fresults(){const q=fs.q.trim().toLowerCase(),w=q.split(/\s+/).filter(Boolean).map(x=>x.length>3&&/[^s]s$/.test(x)?x.slice(0,-1):x),hit=f=>w.every(x=>(f.name+' '+(f.brand||'')).toLowerCase().includes(x));
  const rec=frecent(),mine=rec.filter(f=>f.mine);let html='';fs.list=[];
@@ -1368,14 +1386,14 @@ function fresults(){const q=fs.q.trim().toLowerCase(),w=q.split(/\s+/).filter(Bo
  const loc=fdedupe(rec.filter(hit).sort(by)).slice(0,5),ids=new Set(loc.map(f=>f.id)),names=new Set(loc.map(f=>fnorm(f.name)));
  const com=COMMON.filter(f=>hit(f)&&!ids.has(f.id)&&!names.has(fnorm(f.name))).sort(by);
  sec('Your foods',loc);sec('Common foods',com);fs.nLocal=loc.length+com.length;
- if(fs.online.length){const on=fdedupe(fs.online.filter(f=>!ids.has(f.id))),n=fs.more||6;sec('Brand-name products',on.slice(0,n));
-  if(on.length>n)html+=`<button class="btn ghost sm" data-fa="more" style="margin-top:10px">Show ${Math.min(6,on.length-n)} more</button>`}
+ if(fs.online.length){const on=fdedupe(fs.online.filter(f=>!ids.has(f.id))),n=fs.more||10;sec('Brand-name products',on.slice(0,n));
+  if(on.length>n)html+=`<button class="btn ghost sm" data-fa="more" style="margin-top:10px">Show ${Math.min(10,on.length-n)} more</button>`}
  else if(fs.nLocal&&q.length>=2&&!fs.busy)html+=`<button class="btn ghost big" data-fa="online" style="margin-top:14px">Search brand-name products</button>`;
  if(fs.st)html+=`<p class="note" id="fst" style="margin:14px 4px">${esc(fs.st)}</p>`;
  $('fres').innerHTML=html}
 let fqT=null;
 function fquery(v,force){fs.q=v;fs.online=[];fs.st='';fs.more=0;fs.busy=false;clearTimeout(fqT);fresults();const q=v.trim();
- if(q.length<2||(!force&&(fs.nLocal||q.length<3)))return;
+ if(q.length<2||(!force&&q.length<3))return;
  fs.busy=true;fs.st='Searching brand-name products…';fresults();fqT=setTimeout(async()=>{try{const r=await offSearch(q);if(fs.mode!=='add'||fs.q.trim()!==q)return;fs.online=r;fs.st=r.length?'From Open Food Facts. Check the label if numbers look off.':'No products found. Try fewer words, or create the food.'}
   catch{if(fs.mode!=='add'||fs.q.trim()!==q)return;fs.st="Couldn't reach the food database. Check your connection."}fs.busy=false;fresults()},force?0:700)}
 function fDetail(food,entry){const e=entry?JSON.parse(JSON.stringify(entry)):{id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),meal:fs.meal||mealNow(),name:food.name,brand:food.brand||'',code:food.code||'',serv:food.serv,per:food.per,q:food.lq||1,u:food.lu&&fUnits({serv:food.serv}).includes(food.lu)?food.lu:'s',lib:food.id};
@@ -1384,11 +1402,14 @@ function fdRender(){const e=fs.e,x=ftot([e]);
  fopen(`<p class="note" style="margin:0 4px">${esc([e.brand,'Serving: '+e.serv.l+(e.serv.g&&!e.serv.l.includes(String(r1(e.serv.g)))?` (${r1(e.serv.g)} g)`:'')].filter(Boolean).join(' · '))}</p>
  <div class="panel" style="margin-top:12px"><div class="row"><b>Amount</b><span class="sp"></span>
   <div class="stp"><button data-fa="qd" aria-label="Less">−</button><input id="fqty" inputmode="decimal" value="${Math.round(e.q*100)/100}" aria-label="Amount"><button data-fa="qu" aria-label="More">+</button></div></div>
-  <div class="uchips" role="group" aria-label="Unit">${fUnits(e).map(u=>`<button data-fa="unit" data-u="${u}" aria-pressed="${(e.u||'s')===u}">${u==='s'?'Serving':ULBL[u]}</button>`).join('')}</div>
+  <div class="uchips" role="group" aria-label="Unit">${fUnits(e).map(u=>`<button data-fa="unit" data-u="${u}" aria-pressed="${(e.u||'s')===u}">${uLbl(u,e)}</button>`).join('')}</div>
+  ${['g','ml'].includes(e.u||'s')?'':`<div class="uchips qchips" role="group" aria-label="Quick amount">${[.25,.5,.75,1,1.5,2,3].map(v=>`<button data-fa="qset" data-v="${v}" aria-pressed="${Math.abs(e.q-v)<.001}">${frac(v)}</button>`).join('')}</div>`}
+  <p class="note" id="fq-eq" style="margin:8px 2px 0">${fEq(e)}</p>
   ${servMl(e.serv)?'':`<form class="fvol" id="fvol"><span class="note">1 serving is</span><input id="fvol-q" placeholder="½" inputmode="decimal" aria-label="Amount per serving"><select id="fvol-u" aria-label="Unit"><option value="cup">cup</option><option value="tbsp">tbsp</option><option value="tsp">tsp</option><option value="floz">fl oz</option><option value="ml">ml</option></select><button class="btn ghost sm" type="submit">Add cups & spoons</button></form>`}
   <div class="seg" role="group" aria-label="Meal" style="margin-top:10px">${MEALS.map(([m,t])=>`<button data-fa="meal" data-m="${m}" aria-pressed="${e.meal===m}">${t}</button>`).join('')}</div></div>
  <div class="panel fnut" id="fnut">${fnutHTML(x)}</div>
  <div class="row" style="margin-top:16px">${fs.edit?'<button class="btn ghost big" data-fa="del" style="flex:1;color:#e5484d">Delete</button>':''}<button class="btn acc big" data-fa="save" style="flex:2">${fs.edit?'Save':'Add'}</button></div>`,e.name)}
+function fEq(e){const m=fmult(e),P=parsePc(e.serv),pcs=P?r1(m*P.n):0,g=e.serv.g?m*e.serv.g:null,ml=servMl(e.serv);return esc((P?`= ${pcs} ${P.w}${pcs===1?'':'s'}`:`= ${r1(m)} serving${r1(m)===1?'':'s'}`)+(g?` · ${Math.round(g)} g (${r1(g/28.3495)} oz)`:ml?` · ${Math.round(m*ml)} ml`:''))}
 function fnutHTML(x){return `<div class="fn-k"><b>${kc(x.k)}</b><span>calories</span></div><div class="fn-m"><div><b>${r1(x.p)} g</b><span>Protein</span></div><div><b>${r1(x.c)} g</b><span>Carbs</span></div><div><b>${r1(x.f)} g</b><span>Fat</span></div></div>
  <p class="note" style="margin:10px 0 0">Fiber ${r1(x.fi)} g · Sugar ${r1(x.su)} g · Sodium ${kc(x.na)} mg</p>`}
 function fQuick(){fs={mode:'quick',meal:fs.meal||mealNow()};
@@ -1479,7 +1500,7 @@ function foodInit(){
   if(a==='water'){const D=fday(fdate),n=+t.dataset.n;D.water=(D.water||0)===n?n-1:n;fsave(D);renderFood();return}
   if(a==='pick'){const f=fs.list[+t.dataset.src];if(f)fDetail(f);return}
   if(a==='online'){fquery(fs.q,true);return}
-  if(a==='more'){fs.more=(fs.more||6)+6;fresults();return}
+  if(a==='more'){fs.more=(fs.more||10)+10;fresults();return}
   if(a==='relook'){fLookup(t.dataset.c);return}
   if(a==='qmeal'){fs.meal=t.dataset.m;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(a==='fgpm'){const on=t.dataset.v==='1';if(on===fgPm)return;const k=parseFloat($('fg-k').value)||0,n=id=>parseFloat($(id).value)||0;
@@ -1488,7 +1509,8 @@ function foodInit(){
    fgPm=on;$('fg-pc').hidden=!on;$('fg-gr').hidden=on;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));fgMacro();return}
   if(a==='gs'){const s=fsuggest(t.dataset.g);['k','p','c','f'].forEach(k=>$('fg-'+k).value=s[k]);t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));fgMacro();return}
   if(fs.mode!=='detail')return;const e=fs.e;
-  if(a==='qd'||a==='qu'){const u=e.u||'s',st=USTEP[u]||.5;e.q=Math.max(0,uRound(e.q+(a==='qu'?st:-st),u));$('fqty').value=e.q;$('fnut').innerHTML=fnutHTML(ftot([e]));return}
+  if(a==='qd'||a==='qu'){const u=e.u||'s',st=USTEP[u]||.5;e.q=Math.max(0,uRound(e.q+(a==='qu'?st:-st),u));$('fqty').value=e.q;$('fnut').innerHTML=fnutHTML(ftot([e]));$('fq-eq').innerHTML=fEq(e);document.querySelectorAll('.qchips button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(e.q-b.dataset.v)<.001));return}
+  if(a==='qset'){e.q=+t.dataset.v;fdRender();return}
   if(a==='unit'){const u=t.dataset.u,o=e.u||'s';if(u===o)return;e.q=uRound(fromServ(toServ(e.q,o,e.serv),u,e.serv),u);e.u=u;fdRender();return}
   if(a==='meal'){e.meal=t.dataset.m;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(a==='save'){if(!(e.q>0)){$('fqty').focus();return}const D=fday(fdate),i=D.items.findIndex(x=>x.id===e.id);e.t=e.t||Date.now();if(i>=0)D.items[i]=e;else D.items.push(e);fsave(D);if(!fs.edit)fLibUse(fs.food,e);fclose();renderFood();return}
@@ -1496,7 +1518,7 @@ function foodInit(){
  document.addEventListener('change',ev=>{const t=ev.target;if((t.id==='nr-from'||t.id==='nr-to')&&t.value){nr[t.id==='nr-from'?'from':'to']=t.value>today()?today():t.value;renderNutrition()}});
  document.addEventListener('input',ev=>{const t=ev.target;
   if(t.id==='fq'){fquery(t.value);return}
-  if(t.id==='fqty'&&fs.mode==='detail'){const v=pnum(t.value);fs.e.q=isFinite(v)&&v>=0?v:0;$('fnut').innerHTML=fnutHTML(ftot([fs.e]));return}
+  if(t.id==='fqty'&&fs.mode==='detail'){const v=pnum(t.value);fs.e.q=isFinite(v)&&v>=0?v:0;$('fnut').innerHTML=fnutHTML(ftot([fs.e]));$('fq-eq').innerHTML=fEq(fs.e);return}
   if(/^fg-([kpcf]|[pcf]p)$/.test(t.id))fgMacro()});
  document.addEventListener('submit',ev=>{const f=ev.target;
   if(f.id==='fq-f'){ev.preventDefault();$('fq').blur();return}
