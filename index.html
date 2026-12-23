@@ -418,7 +418,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261223.042617';
+const APP_VERSION='20261223.153523';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -787,7 +787,7 @@ function headHTML(){const D=DAYS[cur.day],p=prog(),isToday=cur.date===today(),bl
   ${!isToday&&cur.date>today()&&!cur.started?`<button class="pill" style="border:0;color:#fff;justify-self:start" data-act="swaptoday">Do this workout today instead</button>`:''}
   <div><h2>${esc(D.t)}</h2><p style="margin-top:6px">${esc(D.why)}</p></div>
   <div class="tc-row"><div class="ring" aria-label="Sets done"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="7"/><circle id="pring" cx="36" cy="36" r="30" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pc)}" style="transition:stroke-dashoffset .4s"/></svg><b id="ppct">${Math.round(pc*100)}%</b></div>
-  <div class="tc-stats"><div><b id="ptxt">${p.d}/${p.t}</b><span>Sets done</span></div><div><b>${mins} min</b><span>Planned</span></div></div></div>
+  <div class="tc-stats"><div><b id="ptxt">${p.d}/${p.t}</b><span>Sets done</span></div>${cur.ended&&sessKcal(cur)?`<div><b>≈ ${sessKcal(cur)}</b><span>Calories (est.)</span></div>`:`<div><b>${mins} min</b><span>Planned</span></div>`}</div></div>
   <div id="clock">${clockHTML()}</div>
  </div>
  <label class="lightday"><span>Light day<small>${DAYS[cur.day]?.p&&DAYS[cur.day].p!=='sport'?'Tired or sore: one fewer set, no jumps or throws':'Match within 48 hours: one fewer set, no jumps or throws'}</small></span><input type="checkbox" class="sw" id="light" ${cur.light?'checked':''}></label>
@@ -837,6 +837,9 @@ addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>
 
 /* ---------- workout summary ---------- */
 const GNAME={chest:'Chest',back:'Back',shoulders:'Shoulders',arms:'Arms',legs:'Legs',core:'Core',power:'Power'};
+function sessKcal(se){if(!se)return null;if(se.act)return se.act.kcal||null;let done=0,tot=0;se.items.forEach(it=>{if(se.light&&(it.k==='C'||it.k==='S'))return;tot+=it.sets.length;done+=doneSets(it).length});if(!done)return null;
+ const plan=(DAYS[se.day]?DAYS[se.day].b.reduce((a,b)=>a+b.min,0):35)+7,fr=tot?done/tot:1,min=Math.min(durMin(se)||plan*fr,plan*1.5,90,done*5);
+ const k=actBase('lift','easy',min).k*Math.min(1,actCal().f);return Math.max(0,Math.floor(k/5)*5)||null}
 function stats(se){let sets=0,vol=0;const g={};se.items.forEach(it=>{if(!X[it.ex])return;const ds=doneSets(it);if(!ds.length)return;sets+=ds.length;const k=groupOf(it.ex);g[k]=(g[k]||0)+ds.length;ds.forEach(x=>{if(x.w!=null&&x.r)vol+=x.w*x.r})});return{sets,vol,g,min:durMin(se)}}
 function pct(a,b){if(!b||a==null)return null;return(a-b)/b*100}
 function chgTag(v,neutral){if(v==null)return'';const r=Math.round(v);return `<span class="chg ${neutral?'':r>0?'up':r<0?'dn':''}" style="font-size:14px">${r>0?'▲ +':r<0?'▼ −':''}${Math.abs(r)}%</span>`}
@@ -855,7 +858,8 @@ function renderSummary(){const st=stats(cur),D=DAYS[cur.day];
  ${tile(st.min?st.min+' min':'—','Time',pv?chgTag(pct(st.min,pv.min),1):'',avgMin.length?'Your average: '+Math.round(avgMin.reduce((a,b)=>a+b,0)/avgMin.length)+' min':'')}
  ${tile(st.sets,'Sets done',pv?chgTag(pct(st.sets,pv.sets)):'',prog().t?Math.round(st.sets/prog().t*100)+'% of the plan':'')}
  ${tile(Math.round(st.vol).toLocaleString()+' lb','Total weight moved',pv?chgTag(pct(st.vol,pv.vol)):'','')}
- </div><p class="note" style="margin:10px 0 0">${pv?'Changes compare with your last '+esc(dLabel(cur.day))+' workout ('+esc(fd(prevs[0].date,{month:'short',day:'numeric'}))+').':'Percent changes start showing from your next '+esc(D.s)+' workout.'}</p></div>
+ ${sessKcal(cur)?tile('≈ '+sessKcal(cur),'Calories burned','','Low-side estimate'):''}
+ </div><p class="note" style="margin:10px 0 0">${sessKcal(cur)?'Calories count only the extra burned above resting, for the minutes you were working (up to 90). Strength work burns less than it feels like, so this stays conservative.':''}</p><p class="note" style="margin:10px 0 0">${pv?'Changes compare with your last '+esc(dLabel(cur.day))+' workout ('+esc(fd(prevs[0].date,{month:'short',day:'numeric'}))+').':'Percent changes start showing from your next '+esc(D.s)+' workout.'}</p></div>
  <section class="block"><h3>Body sections worked</h3><div class="panel">${order.length?order.map(k=>{const p=st.g[k]/tot*100,pp=pv&&pv.sets?((pv.g[k]||0)/Object.values(pv.g).reduce((a,b)=>a+b,0)*100):null;
   return `<div class="gbar"><div class="row"><b>${GNAME[k]}</b><span class="sp"></span><span>${Math.round(p)}%</span><span class="note">${st.g[k]} set${st.g[k]===1?'':'s'}</span></div><div class="bar"><i style="width:${p}%"></i></div>${pp!=null?`<span class="note">Last time ${Math.round(pp)}%</span>`:''}</div>`}).join(''):'<p class="note">No sets checked off.</p>'}</div></section>
  ${exRows?`<section class="block"><h3>Top weight by exercise</h3><div class="scroll"><table><thead><tr><th>Exercise</th><th>Today</th><th style="text-align:right">vs last time</th></tr></thead><tbody>${exRows}</tbody></table></div></section>`:''}
@@ -1008,7 +1012,7 @@ function renderHistory(){const L=sessList().filter(s=>didIt(s)||s.notes);
  $('app').innerHTML=subnav('history')+`<section class="hero"><h2>History</h2><div class="grid2"><div class="stat"><b>${thisWeek}</b><span>Sessions this week</span></div><div class="stat"><b>${L.length}</b><span>Sessions logged</span></div></div></section>
  <div class="hist">${L.length?L.map(s=>{if(s.act)return actCard(s);let t=0,d=0,vol=0;s.items.forEach(it=>{t+=it.sets.length;doneSets(it).forEach(x=>{d++;if(x.w!=null&&x.r)vol+=x.w*x.r})});
   return `<div class="hcard"><div class="row"><h4>${esc(fd(s.date))} · ${esc(DAYS[s.day]?.t||'')}</h4><span class="sp"></span><button class="btn ghost sm" data-act="hopen" data-id="${esc(s.id)}">Open</button><button class="lnk" data-act="hdel" data-id="${esc(s.id)}">Delete</button></div>
-  <div class="meta"><span><b>${d}</b>/${t} sets</span>${durMin(s)?`<span><b>${durMin(s)}</b> min</span>`:''}${vol?`<span><b>${Math.round(vol).toLocaleString()}</b> lb moved</span>`:''}<span>Week ${s.wk+1} ${PHASE[s.wk]}</span>${s.light?'<span>Light day</span>':''}</div>${s.notes?`<p class="note" style="margin:0">${esc(s.notes)}</p>`:''}</div>`}).join(''):'<p>No sessions yet. Your first checked-off set starts one.</p>'}</div>`}
+  <div class="meta"><span><b>${d}</b>/${t} sets</span>${durMin(s)?`<span><b>${durMin(s)}</b> min</span>`:''}${vol?`<span><b>${Math.round(vol).toLocaleString()}</b> lb moved</span>`:''}${sessKcal(s)?`<span><b>≈${sessKcal(s)}</b> cal</span>`:''}<span>Week ${s.wk+1} ${PHASE[s.wk]}</span>${s.light?'<span>Light day</span>':''}</div>${s.notes?`<p class="note" style="margin:0">${esc(s.notes)}</p>`:''}</div>`}).join(''):'<p>No sessions yet. Your first checked-off set starts one.</p>'}</div>`}
 
 /* ---------- workout time ---------- */
 let tm={range:'3M'};
@@ -1029,14 +1033,14 @@ const EFF=[['easy','Easy'],['mod','Moderate'],['hard','Hard']];
 const METS={otf:[6,8,9.5],class:[4.5,6,8],spin:[5.5,7.5,10],yoga:[2.5,3,4],hiit:[6,8,10],lift:[3.5,5,6],run:[7,9.5,11.5],swim:[5,7,9.5],golf:[3.5,4.3,4.8],tennis:[5,7,8],pickle:[4,5,6],hike:[3.5,5,6.5],sport:[5,7,9],other:[3.5,5,7]};
 function actBase(type,eff,min){const P=prof(),lb=+P.lb||lastBW(),age=+P.age,h=(+P.ft||0)*12+(+P.inch||0),met=(METS[type]||METS.other)[Math.max(0,EFF.findIndex(e=>e[0]===eff))];
  const okLb=lb>=70&&lb<=600,full=okLb&&age>=13&&age<=100&&h>=48&&h<=96,kg=(okLb?lb:170)/2.20462;
- const k=full?met*(10*kg+6.25*h*2.54-5*age+(P.sex==='f'?-161:5))/1440*min:met*kg*min/60;return{k,full,lb:okLb?lb:null}}
+ const net=Math.max(0,met-1),k=full?net*(10*kg+6.25*h*2.54-5*age+(P.sex==='f'?-161:5))/1440*min:net*kg*min/60;return{k,full,lb:okLb?lb:null}}
 function actCal(skip){const L=sessList().filter(x=>x.act&&x.id!==skip&&x.act.src!=='est'&&x.act.kcal>0).slice(0,5);
  const r=L.map(x=>{const b=actBase(x.act.type,x.act.eff,x.act.min).k;return b>0?Math.max(.5,Math.min(2,x.act.kcal/b)):1});const n=r.length,avg=n?r.reduce((a,b)=>a+b,0)/n:1;
  return{n,f:Math.max(.6,Math.min(1.6,1+(avg-1)*n/5))}}
-function actEst(type,eff,min,skip){const B=actBase(type,eff,+min||0),C=actCal(skip);return Object.assign({est:Math.round(B.k*C.f/5)*5},B,C)}
+function actEst(type,eff,min,skip){const B=actBase(type,eff,+min||0),C=actCal(skip);return Object.assign({est:Math.floor(B.k*C.f/5)*5},B,C)}
 function actEstHTML(F){const E=actEst(F.type,F.eff,F.min,F.id),w=+F.kcal>0;
  return `<div class="row" style="align-items:baseline"><b style="font-size:17px">${w?'Using your watch: '+Math.round(+F.kcal):'≈ '+E.est} cal</b><span class="sp"></span>${w?`<small class="note">estimate ≈ ${E.est}</small>`:''}</div>
- <p class="note" style="margin:4px 0 0">${esc(actType(F.type)[1])} · ${+F.min||0} min · ${(EFF.find(e=>e[0]===F.eff)||EFF[1])[1].toLowerCase()}${E.lb?' · '+Math.round(E.lb)+' lb':''}. ${E.full?'Uses your height, weight, age and sex.':'<a href="#tdee">Add your height, weight and age</a> for a closer estimate.'}</p>
+ <p class="note" style="margin:4px 0 0">${esc(actType(F.type)[1])} · ${+F.min||0} min · ${(EFF.find(e=>e[0]===F.eff)||EFF[1])[1].toLowerCase()}${E.lb?' · '+Math.round(E.lb)+' lb':''}. Counts only calories above what you'd burn sitting still, so it runs on the low side. ${E.full?'Uses your height, weight, age and sex.':'<a href="#tdee">Add your height, weight and age</a> for a closer estimate.'}</p>
  <p class="note" style="margin:4px 0 0">${E.n>=5?`Tuned to your watch: your last 5 readings run ${Math.round(Math.abs(E.f-1)*100)}% ${E.f>=1?'above':'below'} the typical burn.`:E.n?`Tuning to your watch: ${E.n} of 5 readings so far.`:'Have a watch? Enter its number on your next 5 workouts and the estimate tunes itself to you.'}</p>`}
 let actSel=null,actDate=null,actForm=null;
 const actType=id=>ACTS_T.find(x=>x[0]===id)||ACTS_T.at(-1);
@@ -1125,7 +1129,7 @@ function renderHome(){const td=today(),dk=dayOf(td),D=DAYS[dk],mon=monday(td),hr
  let fdays=0;const days=['mon','tue','wed','thu','fri','sat','sun'].map((k,i)=>{const d=pd(mon);d.setDate(d.getDate()+i);const id=ymd(d),done=all.some(x=>x.date===id),isT=id===td,lbl='MTWTFSS'[i],fl=!!(FOOD[id]&&FOOD[id].items.length);if(fl&&id<=td)fdays++;return `<div class="wd${done?' done':''}${isT?' now':''}"><span>${lbl}</span><i>${done?'<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg>':''}</i><b class="${fl?'on':''}"></b></div>`}).join('');
  let state='Start workout',sub=`${D.b.reduce((a,b)=>a+b.min,0)+7} min · ${D.b.reduce((a,b)=>a+b.s.length,0)} exercises`;
  {const TA=actsOn(td);if(TA.length&&!(ts&&ts.started))sub='Done: '+TA.map(actTitle).join(', ')+" · counts as today's workout"}
- if(ts&&ts.ended){state='View summary';sub=`Done · ${durMin(ts)} min · ${tp.sets} sets`}else if(ts&&ts.started){state='Continue workout';sub=`${tp.sets} sets done so far`}
+ if(ts&&ts.ended){state='View summary';sub=`Done · ${durMin(ts)} min · ${tp.sets} sets${sessKcal(ts)?' · ≈'+sessKcal(ts)+' cal':''}`}else if(ts&&ts.started){state='Continue workout';sub=`${tp.sets} sets done so far`}
  $('app').innerHTML=`<section class="hero" style="gap:4px"><p class="note" style="margin:0;font-size:14px">${esc(fd(td,{weekday:'long',month:'long',day:'numeric'}))}</p><h2>${greet}${AUTH&&AUTH.name&&store.mode==='cloud'?', '+esc(AUTH.name.split(' ')[0]):''}</h2></section>
  ${S.plan?'':`<a class="panel tdlink" href="#program" style="margin:6px 0 0"><span><b>Tailor your workouts</b><small>Tell the app what you're training for, how many days a week, and your experience. Right now you're on the golf + tennis plan.</small></span><span class="wmore">›</span></a>`}
  <section class="block" style="margin-top:6px"><h3>Today</h3><div style="display:grid;gap:12px"><div class="today-card"><div class="eyebrow"><span>Workout</span><span class="pill">Week ${wk+1} · ${PHASE[wk]}</span></div><div><h2>${esc(D.t)}</h2><p style="margin-top:6px">${esc(sub)}</p></div>
