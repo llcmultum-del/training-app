@@ -62,3 +62,18 @@ Run `supabase/friends.sql` once in the SQL editor. It adds `profiles` (name + fr
 ## Home Screen widget (Scriptable)
 
 `widgets/training-log.js` is a widget for the free Scriptable app. It signs in with your account and shows calories left, macros and your week streak. Small, medium and Lock Screen sizes work. Set the widget's Parameter to `protein` to show protein left in the ring instead.
+
+
+## Restaurant nutrition
+
+Food search has a **Restaurants** section with each chain's own published nutrition facts, so a menu item logs as one real serving (for example "8 ct Chick-fil-A Nuggets, 113 g, 250 cal"):
+
+| Chain | Source | Items |
+|---|---|---|
+| Starbucks | starbucks.com menu data (Tall / Grande / Venti, default milk) | 638 |
+| Taco Bell | Taco Bell's official nutrition calculator (Nutritionix) | 407 |
+| Chick-fil-A | chick-fil-a.com Nutrition & Allergens | 233 |
+| Subway | Subway U.S. Nutrition Information PDF, October 2026 | 166 |
+| Chipotle | Chipotle U.S. nutrition chart (ingredients, build your own bowl) | 29 |
+
+The data lives in `restaurants.json` and loads the first time someone searches. `scripts/build-restaurants.py` rebuilds it from fresh downloads. Menus change, so refresh it every few months.

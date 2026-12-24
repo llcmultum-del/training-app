@@ -1,6 +1,6 @@
 // Network first for the app's own files, so every launch gets the newest version;
 // falls back to the cached copy when offline (e.g. in the gym basement).
-const CACHE = 'training-log-20261223.153523';
+const CACHE = 'training-log-20261224.000752';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192-v2.png', './apple-touch-icon-v2.png'];
 
 self.addEventListener('install', e => {

@@ -418,7 +418,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261223.153523';
+const APP_VERSION='20261224.000752';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -1343,6 +1343,12 @@ function offFood(p){if(!p)return null;const n=p.nutriments||{},name=(p.product_n
 async function offGet(code){const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`);
  if(r.status===404)return null;if(!r.ok)throw new Error('net');const j=await r.json();return j.status===1?offFood(Object.assign({code},j.product)):null}
 const offCache={};
+/* chain restaurants: official published nutrition, loaded on first search (restaurants.json) */
+let REST=null,restP=null;const sq=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function restLoad(){if(REST||restP)return restP;restP=fetch('restaurants.json').then(r=>r.ok?r.json():[]).then(a=>{REST=a.map(([b,n,l,g,ml,k,p,c,f,fi,su,na,cat],i)=>({id:'rs-'+sq(b)+'-'+sq(n).slice(0,40)+'-'+i,name:n,brand:b,rest:1,cat:cat||'',serv:Object.assign({l},g?{g}:{},ml?{ml}:{}),per:{k,p,c,f,fi,su,na}}));if(fs&&fs.mode==='add')fresults()}).catch(()=>{REST=[]});return restP}
+const RCAT=['entrees','sub','bowl','salads','salad','wrap','','sides','side','breakfast','ingredient','food','treats','drink','beverages','coffee','sauces','dressings'];
+function rscore(f,cq){const n=f.name.toLowerCase(),ws=n.split(/[^a-z0-9]+/);const st=cq.length?cq.reduce((a,x)=>a+(ws.some(w=>w.startsWith(x))?0:1),0):0;return st*1000+(/ w\/ | - |\bno\b|\(fresh fit\)/.test(n)?400:0)+(RCAT.indexOf(f.cat)<0?8:RCAT.indexOf(f.cat))*12+n.length}
+const CHAINS={'chick-fil-a':/chick ?-?fil ?-?a|chickfila|cfa\b/,'chipotle':/chipotle/,'subway':/subway/,'taco bell':/taco ?bell/,'starbucks':/starbucks|sbux/};
 async function offSearch(q){if(offCache[q])return offCache[q];let list=null;
  try{const r=await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=40&fields=${OFF_FIELDS}`);if(r.ok){const j=await r.json();if(Array.isArray(j.hits))list=j.hits}}catch{}
  if(!list){const r=await fetch(`https://us.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=25&fields=${OFF_FIELDS}`);if(!r.ok)throw new Error('net');list=(await r.json()).products||[]}
@@ -1395,14 +1401,19 @@ function fresults(){const q=fs.q.trim().toLowerCase(),w=q.split(/\s+/).filter(Bo
  const rk=frank(q),by=(a,b)=>rk(a)-rk(b);
  const loc=fdedupe(rec.filter(hit).sort(by)).slice(0,5),ids=new Set(loc.map(f=>f.id)),names=new Set(loc.map(f=>fnorm(f.name)));
  const com=COMMON.filter(f=>hit(f)&&!ids.has(f.id)&&!names.has(fnorm(f.name))).sort(by);
- sec('Your foods',loc);sec('Common foods',com);fs.nLocal=loc.length+com.length;
+ if(!REST)restLoad();
+ const ch=Object.keys(CHAINS).find(k=>CHAINS[k].test(q)),cq=ch?w.filter(x=>!CHAINS[ch].test(x)&&!sq(ch).includes(sq(x))):w;
+ const rhit=f=>{const t=(f.name+' '+f.brand).toLowerCase(),tq=sq(t);return cq.every(x=>t.includes(x)||tq.includes(sq(x)))};
+ const rs=(REST||[]).filter(f=>(!ch||f.brand.toLowerCase()===ch)&&(cq.length?rhit(f):true)&&(ch||w.every(x=>(f.name+' '+f.brand).toLowerCase().includes(x)||sq(f.name+f.brand).includes(sq(x))))&&!ids.has(f.id)).sort((a,b)=>rscore(a,cq)-rscore(b,cq)),rn=fs.rmore||(ch?12:5);
+ const rsec=()=>{sec('Restaurants',rs.slice(0,rn));if(rs.length>rn)html+=`<button class="btn ghost sm" data-fa="rmore" style="margin-top:10px">Show ${Math.min(20,rs.length-rn)} more</button>`;if(rs.length)html+=`<p class="note" style="margin:6px 4px 0">From each chain's published nutrition info.</p>`};
+ sec('Your foods',loc);if(ch)rsec();sec('Common foods',com);if(!ch)rsec();fs.nLocal=loc.length+com.length+rs.length;
  if(fs.online.length){const on=fdedupe(fs.online.filter(f=>!ids.has(f.id))),n=fs.more||10;sec('Brand-name products',on.slice(0,n));
   if(on.length>n)html+=`<button class="btn ghost sm" data-fa="more" style="margin-top:10px">Show ${Math.min(10,on.length-n)} more</button>`}
  else if(fs.nLocal&&q.length>=2&&!fs.busy)html+=`<button class="btn ghost big" data-fa="online" style="margin-top:14px">Search brand-name products</button>`;
  if(fs.st)html+=`<p class="note" id="fst" style="margin:14px 4px">${esc(fs.st)}</p>`;
  $('fres').innerHTML=html}
 let fqT=null;
-function fquery(v,force){fs.q=v;fs.online=[];fs.st='';fs.more=0;fs.busy=false;clearTimeout(fqT);fresults();const q=v.trim();
+function fquery(v,force){fs.q=v;fs.online=[];fs.st='';fs.more=0;fs.rmore=0;fs.busy=false;clearTimeout(fqT);fresults();const q=v.trim();
  if(q.length<2||(!force&&q.length<3))return;
  fs.busy=true;fs.st='Searching brand-name products…';fresults();fqT=setTimeout(async()=>{try{const r=await offSearch(q);if(fs.mode!=='add'||fs.q.trim()!==q)return;fs.online=r;fs.st=r.length?'From Open Food Facts. Check the label if numbers look off.':'No products found. Try fewer words, or create the food.'}
   catch{if(fs.mode!=='add'||fs.q.trim()!==q)return;fs.st="Couldn't reach the food database. Check your connection."}fs.busy=false;fresults()},force?0:700)}
@@ -1511,6 +1522,7 @@ function foodInit(){
   if(a==='water'){const D=fday(fdate),n=+t.dataset.n;D.water=(D.water||0)===n?n-1:n;fsave(D);renderFood();return}
   if(a==='pick'){const f=fs.list[+t.dataset.src];if(f)fDetail(f);return}
   if(a==='online'){fquery(fs.q,true);return}
+  if(a==='rmore'){fs.rmore=(fs.rmore||(Object.keys(CHAINS).some(k=>CHAINS[k].test(fs.q.toLowerCase()))?12:5))+20;fresults();return}
   if(a==='more'){fs.more=(fs.more||10)+10;fresults();return}
   if(a==='relook'){fLookup(t.dataset.c);return}
   if(a==='qmeal'){fs.meal=t.dataset.m;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
