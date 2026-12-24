@@ -66,7 +66,7 @@ Run `supabase/friends.sql` once in the SQL editor. It adds `profiles` (name + fr
 
 ## Restaurant nutrition
 
-Food search has a **Restaurants** section with each chain's own published nutrition facts, so a menu item logs as one real serving (for example "8 ct Chick-fil-A Nuggets, 113 g, 250 cal"):
+Food search has a **Restaurants** section (and a full menu for each chain: tap a chain under *Restaurant menus*, or search its name) with each chain's own published nutrition facts, so a menu item logs as one real serving (for example "8 ct Chick-fil-A Nuggets, 113 g, 250 cal"):
 
 | Chain | Source | Items |
 |---|---|---|
@@ -75,5 +75,11 @@ Food search has a **Restaurants** section with each chain's own published nutrit
 | Chick-fil-A | chick-fil-a.com Nutrition & Allergens | 233 |
 | Subway | Subway U.S. Nutrition Information PDF, October 2026 | 166 |
 | Chipotle | Chipotle U.S. nutrition chart (ingredients, build your own bowl) | 29 |
+| Jimmy John's | Jimmy John's Nutrition Guide PDF (effective Aug 2024) | 250 |
+| Five Guys | Five Guys U.S. Nutrition & Allergen Guide, Sept 2026 (burgers totaled from its parts) | 66 |
 
 The data lives in `restaurants.json` and loads the first time someone searches. `scripts/build-restaurants.py` rebuilds it from fresh downloads. Menus change, so refresh it every few months.
+
+## Home-cooked foods
+
+The *Home-cooked & everyday foods* section uses the USDA Food and Nutrient Database for Dietary Studies (FNDDS 2021-2023, FoodData Central 2024-10-31 release, public domain): 5,431 foods and mixed dishes such as "Reuben sandwich", with real portions (1 sandwich, 1 piece, 1 cup) and the USDA recipe behind each dish. It lives in `homemade.json`; `scripts/build-homemade.py` rebuilds it from the FoodData Central "Survey Foods" JSON download.

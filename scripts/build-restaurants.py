@@ -5,6 +5,8 @@
 #   sw.txt     <- pdftotext -layout of Subway US nutrition PDF (linked from subway.com/en-us/menunutrition/nutrition)
 #   nix.html   <- https://www.nutritionix.com/taco-bell/menu/premium (Taco Bell's official nutrition partner)
 #   sb_all.json<- https://www.starbucks.com/apiproxy/v1/ordering/{product}/{form} for each menu item
+#   jj.txt     <- pdftotext -layout of resources.jimmyjohns.com/downloadable-files/NutritionGuide.pdf
+#   fg.txt     <- pdftotext -layout of Five Guys US Nutrition & Allergen Guide PDF (fiveguys.com)
 # Usage: python3 scripts/build-restaurants.py <folder>
 import re,json,html,sys,os
 D=sys.argv[1];out=[]
@@ -91,3 +93,57 @@ if os.path.exists(P):
             add('Starbucks',nm2,label,g,ml,nu['calories'].get('displayValue'),facts.get('protein'),facts.get('totalCarbs'),facts.get('totalFat'),facts.get('dietaryFiber'),facts.get('sugars'),facts.get('sodium'),'drink' if drink else 'food')
 json.dump(out,open(os.path.join(D,'restaurants.json'),'w'),separators=(',',':'),ensure_ascii=False)
 from collections import Counter;print(len(out),Counter(x[0] for x in out))
+# --- Jimmy John's (official Nutrition Guide PDF, effective 08.19.2024): cal, calfat, fat, sat, trans, chol, sodium, carb, fiber, sugar, protein
+P=os.path.join(D,'jj.txt')
+if os.path.exists(P):
+    sec=None;SEC={'LITTLE JOHNS':('Little John','little'),'8" FRENCH':('8"','sub'),'16" FRENCH':('16"','sub'),'UNWICH':('Unwich','unwich'),'SLICED WHEAT':('on Wheat','wheat'),'GARLIC HERB WRAP':('Garlic Herb Wrap','wrap'),'FLOUR WRAP':('Flour Wrap','wrap'),'DESSERTS & SIDES':('','side'),'FOUNTAIN DRINKS - 22':('22 oz','drink'),'FOUNTAIN DRINKS – 30':('32 oz','drink'),'BOTTLED DRINKS':('','drink')}
+    out_before=len(out);jseen=set()
+    for line in open(P,encoding='utf-8'):
+        s=line.strip()
+        if s.startswith('SANDWICHES -') or s in('DESSERTS & SIDES',) or s.startswith('FOUNTAIN') or s.startswith('BOTTLED') or s.startswith('ADD-ONS') or s.startswith('FREEBIES') or s.startswith('BREAD /'):
+            sec=next((v for k,v in SEC.items() if k in s),None)
+            if s.startswith('ADD-ONS') or s.startswith('FREEBIES') or s.startswith('BREAD /'):sec=None
+            continue
+        m=re.match(r'\s*(\S.*?)\s{2,}([\d,]+)\s+([\d,]+)\s+([\d.<]+)\s+([\d.<]+)\s+([\d.<]+)\s+([\d,<]+)\s+([\d,<]+)\s+([\d.<]+)\s+([\d.<]+)\s+([\d.<]+)\s+([\d.<]+)\s*$',line)
+        if not m or not sec:continue
+        name,k,cf,f,sat,tr,ch,na,c,fi,su,p=m.groups();name=clean(name)
+        if name.isupper():name=' '.join(w if w in('BLT','J.J.B.L.T.','J.J.','JJ') else w.capitalize() for w in name.split())
+        lab,cat=sec
+        if cat=='little':nm=name
+        elif cat=='sub':nm=f'{name} ({lab} French)'
+        elif cat in('unwich','wheat','wrap'):nm=f'{name} ({lab})'
+        elif cat=='drink' and lab:nm=f'{name}, {lab}'
+        else:nm=name
+        if nm in jseen:continue
+        jseen.add(nm)
+        add("Jimmy John's",nm,{'little':'1 Little John','sub':'1 sandwich','unwich':'1 Unwich','wheat':'1 sandwich','wrap':'1 wrap','drink':lab or '1 bottle','side':'1 item'}[cat],None,None,k,p,c,f,fi,su,na,'sub' if cat in('little','sub','unwich','wheat','wrap') else cat)
+    print('JJ',len(out)-out_before)
+# --- Five Guys (official US Nutrition & Allergen Guide, 9-1-2026): g, cal, calfat, fat, sat, trans, chol, sodium, carb, fiber, sugar, protein
+P=os.path.join(D,'fg.txt')
+if os.path.exists(P):
+    sec=None;fg={};b=len(out)
+    for line in open(P,encoding='utf-8'):
+        s=line.strip()
+        if s.startswith('INGREDIENT LISTING'):break
+        if re.match(r'^[A-Z][A-Z &/%0-9-]+$',s):sec=s;continue
+        if s.startswith('MIX-INS'):sec='MIX-INS';continue
+        m=re.match(r'\s*(\S.*?)\s{2,}([\d.]+)\s+([\d,]+)\s+([\d<]+)\s+([\d.<]+)\s+([\d.<]+)\s+([\d.<]+)\s+([\d,<]+)\s+([\d,<]+)\s+([\d.<]+)\s+([\d.<]+)\s+([\d.<]+)\s+([\d.<]+)',line)
+        if not m or not sec:continue
+        name,g,k,cf,f,sat,tr,ch,na,c,fi,su,p=m.groups();name=clean(name)
+        base=re.sub(r'\s*\(Supplier \w\)','',name)
+        key=(sec,base)
+        if key in fg:continue
+        mini='MINI' in sec
+        nm=base if sec not in('MIX-INS','MINI MILKSHAKES') else ('Mini shake add-in: ' if mini else 'Shake add-in: ')+base
+        if sec.startswith('FRIES'):nm=base+' Fries'
+        fg[key]=dict(g=num(g),k=num(k),p=num(p),c=num(c),f=num(f),fi=num(fi),su=num(su),na=num(na))
+        add('Five Guys',nm,f'{base.split("(")[1].rstrip(")")}' if '(' in base and 'piece' in base or 'slice' in base else '1 serving'+f' ({g} g)',num(g),None,k,p,c,f,fi,su,na,'side' if sec.startswith('FRIES') else 'ingredient')
+    T=lambda *ks:{x:sum(fg[k][x] for k in ks) for x in('g','k','p','c','f','fi','su','na')}
+    pat=('MEAT','Hamburger Patty');bun=('BUN','Hamburger Bun');ch=('TOPPINGS','Cheese (1 slice)');bac=('MEAT','Bacon (2 pieces)');mp=('MEAT','Mini Patty');mb=('BUN','Mini Bun')
+    for nm,parts in [('Hamburger (2 patties, plain)',[pat,pat,bun]),('Cheeseburger (2 patties, plain)',[pat,pat,bun,ch,ch]),('Bacon Cheeseburger (2 patties, plain)',[pat,pat,bun,ch,ch,bac]),('Little Hamburger (1 patty, plain)',[pat,bun]),('Little Cheeseburger (1 patty, plain)',[pat,bun,ch]),('Little Bacon Cheeseburger (1 patty, plain)',[pat,bun,ch,bac])]:
+        try:v=T(*parts)
+        except KeyError as e:print('missing',e);continue
+        add('Five Guys',nm,f'1 burger ({round(v["g"])} g)',v['g'],None,v['k'],v['p'],v['c'],v['f'],v['fi'],v['su'],v['na'],'entrees')
+    print('FG',len(out)-b)
+json.dump(out,open(os.path.join(D,'restaurants.json'),'w'),separators=(',',':'),ensure_ascii=False)
+print('total',len(out))
