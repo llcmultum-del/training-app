@@ -77,6 +77,7 @@ Food search has a **Restaurants** section (and a full menu for each chain: tap a
 | Chipotle | Chipotle U.S. nutrition chart (ingredients, build your own bowl) | 29 |
 | Jimmy John's | Jimmy John's Nutrition Guide PDF (effective Aug 2024) | 250 |
 | Five Guys | Five Guys U.S. Nutrition & Allergen Guide, Sept 2026 (burgers totaled from its parts) | 66 |
+| Taco Mac | Taco Mac Allergy & Nutrition guide PDF, April 2026 | 562 |
 
 The data lives in `restaurants.json` and loads the first time someone searches. `scripts/build-restaurants.py` rebuilds it from fresh downloads. Menus change, so refresh it every few months.
 

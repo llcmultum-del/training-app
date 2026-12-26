@@ -7,6 +7,7 @@
 #   sb_all.json<- https://www.starbucks.com/apiproxy/v1/ordering/{product}/{form} for each menu item
 #   jj.txt     <- pdftotext -layout of resources.jimmyjohns.com/downloadable-files/NutritionGuide.pdf
 #   fg.txt     <- pdftotext -layout of Five Guys US Nutrition & Allergen Guide PDF (fiveguys.com)
+#   tm.txt     <- pdftotext -layout of tacomac.com/wp-content/uploads/2026/04/Allergy-Nutrition-4.2026.pdf
 # Usage: python3 scripts/build-restaurants.py <folder>
 import re,json,html,sys,os
 D=sys.argv[1];out=[]
@@ -145,5 +146,30 @@ if os.path.exists(P):
         except KeyError as e:print('missing',e);continue
         add('Five Guys',nm,f'1 burger ({round(v["g"])} g)',v['g'],None,v['k'],v['p'],v['c'],v['f'],v['fi'],v['su'],v['na'],'entrees')
     print('FG',len(out)-b)
+# --- Taco Mac (official Allergy & Nutrition guide PDF, 4.2026): cal, calfat, fat, sat, trans, chol, sodium, carb, fiber, sugar, protein, vitA, vitC, calcium, iron
+P=os.path.join(D,'tm.txt')
+if os.path.exists(P):
+    b=len(out);sec=None;tseen=set()
+    TC={'Bites & Shares':'apps','Quesadillas':'entrees','Chicken Tenders':'entrees','Signature Burgers':'burgers','The Southeasts Original Buffalo Wings':'wings','Salads':'salads','Sandwiches & Wraps':'sub','Hand Crafted Tacos':'entrees','Knife and Fork Items':'entrees','Side Items':'sides','Desserts':'treats','Kids Menu Items':'kids'}
+    for line in open(P,encoding='utf-8'):
+        h=re.match(r'^\s+(\S.*?)\s{3,}(Total Calories \(kcal\)\s+)?Calories\s',line)
+        if h and 'Fiber' in line:sec=h.group(1).strip();continue
+        m=re.match(r'^\s*(\S.*?)\s{2,}((?:[\d.<]+\s+){14}[\d.<]+)\s*$',line)
+        if not m or not sec:continue
+        raw=m.group(1).strip();v=m.group(2).split();k,cf,f,sat,tr,chol,na,c,fi,su,p=v[:11]
+        pm=re.search(r'\(([^()]*)\)',raw);lab=pm.group(1) if pm else '1 serving'
+        lab=lab.replace(' fluid ounces',' fl oz').replace(' fluid ounce',' fl oz')
+        nm=re.sub(r'\s*\([^()]*\)','',raw);nm=re.sub(r', \d+ fl oz\b','',nm)
+        CH=[(r' with Tortilla Chip Choice (.+)$',r', with \1 chips'),(r' with Bun Choice (.+)$',r', \1 bun'),(r' with Bread Choice (.+)$',r', on \1'),(r' with Dressing Choice (.+)$',r', with \1 dressing'),(r' with Wing Sauce Choice (.+)$',r', \1 sauce'),(r' with Wing Rub Choice (.+)$',r', \1 dry rub'),(r' with Burger Patty Choice (.+)$',r', \1 patty'),(r' with Protein Option (.+)$',r', with \1'),(r' with (.+?) Choice (.+)$',r', with \2')]
+        for a,z in CH:
+            if re.search(a,nm):nm=re.sub(a,z,nm);break
+        else:nm=re.sub(r' with ',', with ',nm,count=1)
+        nm=nm.replace('Gluten Free','gluten-free').replace(' Regular chips',' regular chips').replace(', Regular bun',', regular bun').replace('Wing Sauces, ','Wing sauce: ').replace('Salad Dressings, with ','Dressing: ').replace(' dressing','',1 if nm.startswith('Salad Dressings') else 0)
+        if nm.startswith('Wing sauce: '):nm=re.sub(r' (sauce|dry rub)$','',nm)+f', {lab}'
+        if nm in('Wing Sauces','Salad Dressings'):continue
+        cat='sauces' if nm.startswith('Wing sauce') else 'dressings' if nm.startswith('Dressing:') else TC.get(sec,'')
+        if nm in tseen:continue
+        tseen.add(nm);add('Taco Mac',nm,lab,None,None,k,p,c,f,fi,su,na,cat)
+    print('TM',len(out)-b)
 json.dump(out,open(os.path.join(D,'restaurants.json'),'w'),separators=(',',':'),ensure_ascii=False)
 print('total',len(out))
