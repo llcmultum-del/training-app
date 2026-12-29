@@ -1,4 +1,4 @@
-// Training log widget for Scriptable (free on the App Store).
+// MyTrainer widget for Scriptable (free on the App Store).
 // Small: calories left ring. Medium: ring + macros + streak. Lock Screen: ring, or calories + protein left.
 // Widget parameter (optional, long-press the widget > Edit Widget > Parameter): "protein" shows protein left in the ring instead of calories.
 // First run in the Scriptable app asks you to sign in. Only a sign-in token is kept, in Scriptable's Keychain.
@@ -22,7 +22,7 @@ async function session() {
     try { return await auth({ refresh_token: Keychain.get(KC) }, "refresh_token"); } catch (e) { Keychain.remove(KC); }
   }
   if (config.runsInWidget) return null;
-  const a = new Alert(); a.title = "Sign in to Training log"; a.message = "Use the same email and password as the app.";
+  const a = new Alert(); a.title = "Sign in to MyTrainer"; a.message = "Use the same email and password as the app.";
   a.addTextField("Email"); a.addSecureTextField("Password"); a.addAction("Sign in"); a.addCancelAction("Cancel");
   if ((await a.present()) === -1) return null;
   return await auth({ email: a.textFieldValue(0).trim(), password: a.textFieldValue(1) }, "password");
@@ -80,7 +80,7 @@ function macro(parent, name, val, goal, color, w) {
 async function build() {
   const fam = config.widgetFamily || "medium", w = new ListWidget(); w.url = APP + "#food"; if (!fam.startsWith("accessory")) w.backgroundColor = C.bg;
   let s = null; try { s = await session(); } catch (e) { if (!config.runsInWidget) { const a = new Alert(); a.title = "Couldn't sign in"; a.message = e.message; a.addAction("OK"); await a.present(); } }
-  if (!s) { w.setPadding(12, 12, 12, 12); txt(w, "Training log", 14, C.ink, "s"); w.addSpacer(4); txt(w, "Open Scriptable and run this script to sign in.", 12, C.mut).lineLimit = 3; return w; }
+  if (!s) { w.setPadding(12, 12, 12, 12); txt(w, "MyTrainer", 14, C.ink, "s"); w.addSpacer(4); txt(w, "Open Scriptable and run this script to sign in.", 12, C.mut).lineLimit = 3; return w; }
 
   const today = ymd(new Date()), mon = ymd(monday(new Date(Date.now() - 400 * 864e5)));
   const [fd, st, ss] = await Promise.all([rows(s, "coll=eq.food&id=eq." + today), rows(s, "coll=eq.settings"), rows(s, "coll=eq.sessions&id=gte." + mon)]);

@@ -1,7 +1,7 @@
 {
-  "name": "Training log",
-  "short_name": "Training",
-  "description": "Golf and tennis strength training log.",
+  "name": "MyTrainer",
+  "short_name": "MyTrainer",
+  "description": "MyTrainer: workouts, food and calorie tracking.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
--- Training log: run once in Supabase → SQL Editor → New query → Run.
+-- MyTrainer: run once in Supabase → SQL Editor → New query → Run.
 -- One table holds every record (workouts, weigh-ins, food days, saved foods, settings).
 -- Row-level security means each signed-in person can only read and write their own rows.
 

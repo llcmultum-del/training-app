@@ -1,4 +1,4 @@
-# Training log
+# MyTrainer
 
 A workout tracker for a golf and tennis strength program, built as an installable
 web app (PWA). Open it in Safari on iPhone and use **Share → Add to Home Screen**;
@@ -77,6 +77,7 @@ Food search has a **Restaurants** section (and a full menu for each chain: tap a
 | Chipotle | Chipotle U.S. nutrition chart (ingredients, build your own bowl) | 29 |
 | Jimmy John's | Jimmy John's Nutrition Guide PDF (effective Aug 2024) | 250 |
 | Five Guys | Five Guys U.S. Nutrition & Allergen Guide, Sept 2026 (burgers totaled from its parts) | 66 |
+| Bojangles | Bojangles Menu Nutrition PDF, Feb 2025 (bojangles.com/menu/nutrition) | 144 |
 | Taco Mac | Taco Mac Allergy & Nutrition guide PDF, April 2026 | 562 |
 
 The data lives in `restaurants.json` and loads the first time someone searches. `scripts/build-restaurants.py` rebuilds it from fresh downloads. Menus change, so refresh it every few months.
@@ -84,3 +85,10 @@ The data lives in `restaurants.json` and loads the first time someone searches. 
 ## Home-cooked foods
 
 The *Home-cooked & everyday foods* section uses the USDA Food and Nutrient Database for Dietary Studies (FNDDS 2021-2023, FoodData Central 2024-10-31 release, public domain): 5,431 foods and mixed dishes such as "Reuben sandwich", with real portions (1 sandwich, 1 piece, 1 cup) and the USDA recipe behind each dish. It lives in `homemade.json`; `scripts/build-homemade.py` rebuilds it from the FoodData Central "Survey Foods" JSON download.
+
+## Faster food logging
+
+- **+** on any search result logs it in one tap (Undo appears for a few seconds).
+- **•••** next to a meal: copy it from the last day you logged it, copy a past meal to today, save it as a meal, make a recipe from it, or clear it.
+- Saved meals show under *My meals*; recipes (total nutrition ÷ servings) show under *My foods & recipes*.
+- Swipe a logged food left to delete it.
