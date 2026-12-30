@@ -8,6 +8,8 @@
 #   jj.txt     <- pdftotext -layout of resources.jimmyjohns.com/downloadable-files/NutritionGuide.pdf
 #   fg.txt     <- pdftotext -layout of Five Guys US Nutrition & Allergen Guide PDF (fiveguys.com)
 #   tm.txt     <- pdftotext -layout of tacomac.com/wp-content/uploads/2026/04/Allergy-Nutrition-4.2026.pdf
+#   boj.json   <- scripts/bojangles-extract.py on pdftotext -layout of Bojangles' Menu Nutrition PDF
+#   mm.json    <- scripts/mellow-extract.py on Mellow Mushroom's Nutrition & Allergens PDF
 # Usage: python3 scripts/build-restaurants.py <folder>
 import re,json,html,sys,os
 D=sys.argv[1];out=[]
@@ -171,5 +173,46 @@ if os.path.exists(P):
         if nm in tseen:continue
         tseen.add(nm);add('Taco Mac',nm,lab,None,None,k,p,c,f,fi,su,na,cat)
     print('TM',len(out)-b)
+# --- Bojangles (official Menu Nutrition PDF, Feb 2025, bojangles.com/menu/nutrition); rows pre-extracted by bojparse.py:
+#     [name, serving, section, cal, calfat, fat, sat, trans, chol, carb, sodium, sugar, protein, fiber]
+P=os.path.join(D,'boj.json')
+if os.path.exists(P):
+    b=len(out);bseen=set()
+    SZ={'Sm':'Small','Ind.':'Individual','Picnic':'Picnic','Medium':'Medium','Regular':'Regular','Large':'Large','Small':'Small','Family':'Family'}
+    BC={'BISCUITS':'breakfast','SANDWICHES':'sub','SALADS':'salads','SWEETS':'treats','KIDS’ MEAL':'kids','CHICKEN':'entrees','BOWLS':'bowl','FIXIN’S':'sides','DRINKS':'drink','LEGENDARY ICED TEA':'drink','DIPPING SAUCES':'sauces','SALAD DRESSING':'dressings'}
+    for nm,sv,sec,k,cf,f,sat,tr,chol,c,na,su,p,fi in json.load(open(P,encoding='utf-8')):
+        nm=re.sub(r'\s*\*$','',nm).replace('’',"'").replace('‘',"'").replace('™','').replace('®','').strip()
+        cat=BC.get(sec,'');lab='1 '+('piece' if sv=='1' and cat=='entrees' else 'item') if sv=='1' else sv
+        if 'Milkshake' in nm:cat='treats'
+        if sec=='CHICKEN' and nm in('Breast','Leg','Thigh','Wing'):nm=f'Chicken {nm} (bone-in)'
+        elif re.match(r'\d+ pc',sv) and 'pc' not in nm.lower():nm=f'{nm} ({sv})'
+        if cat=='kids':nm='Kids meal: '+nm+(f' ({sv})' if 'pc' in sv and '(' not in nm else '')
+        if cat=='sides' and sv in SZ:nm=f'{nm}, {SZ[sv]}';lab=SZ[sv]
+        if cat=='drink' and sv in SZ:lab=SZ[sv]
+        if nm in bseen:continue
+        bseen.add(nm);add('Bojangles',nm,lab.replace('oz',' oz').replace('  ',' '),None,None,k,p,c,f,fi,su,na,cat)
+    print('BOJ',len(out)-b)
+# --- Mellow Mushroom (official Nutrition & Allergens sheet, Newnan & Grant Park, Nov 2026); rows pre-extracted by mellow-extract.py:
+#     [category, item, size, {k, f, sat, chol, na, c, fi, su, p, ...}]
+P=os.path.join(D,'mm.json')
+if os.path.exists(P):
+    b=len(out);mseen=set()
+    MC={'Munchies':'apps','Wings':'wings','Stone Baked Pizza (per slice)':'pizza','Build Your Own (per slice)':'pizza','Subs & Wraps':'sub','Salads':'salads','Dressings':'dressings','Sides & Sauces':'sauces','Kids Menu':'kids','Smashburger':'burgers','Desserts':'treats','Beverages':'drink','Cocktails':'drink'}
+    PZ={'S 10"':'small 10"','S 10" only':'small 10"','M 14"':'medium 14"','L 16"':'large 16"'}
+    for cat,item,size,v in json.load(open(P,encoding='utf-8')):
+        g=lambda k:v.get(k,0) or 0
+        c=MC.get(cat,'');nm=item;lab=size or '1 serving'
+        if cat.endswith('(per slice)') and size in PZ:
+            topping=item.split(' - ')[0] in('Meat/Protein','Veggie','Cheese','Sauce','Crust','Extra Cheese') or item.startswith(('Meat/','Veggie -','Cheese -','Sauce -','Crust -','Base -'))
+            nm=(f"{item.replace(' - ',': ',1)} ({'' if item.startswith(('Crust','Base')) else 'add to '}1 slice, {PZ[size]})" if topping else f"{item.replace(' - ',', ')} (1 slice, {PZ[size]})")
+            lab=f'1 slice ({PZ[size]} pie)'
+            if topping:c='ingredient'
+        elif size and size not in('Order','Each','Serving','Drink','One size','Side','Portion','Plate','Kids','Add-on'):nm=f'{item} ({size.lower()})'
+        nm=nm.replace(' - ',', ')
+        if item.startswith('Add ') or size=='Add-on' or 'add-on' in item.lower() or 'Drizzle' in item:c='ingredient'
+        if 'Sauce' in item and cat=='Smashburger':c='sauces'
+        if nm in mseen:continue
+        mseen.add(nm);add('Mellow Mushroom',nm,lab,None,None,g('k'),g('p'),g('c'),g('f'),g('fi'),g('su'),g('na'),c)
+    print('MM',len(out)-b)
 json.dump(out,open(os.path.join(D,'restaurants.json'),'w'),separators=(',',':'),ensure_ascii=False)
 print('total',len(out))

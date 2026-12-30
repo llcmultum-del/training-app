@@ -78,6 +78,7 @@ Food search has a **Restaurants** section (and a full menu for each chain: tap a
 | Jimmy John's | Jimmy John's Nutrition Guide PDF (effective Aug 2024) | 250 |
 | Five Guys | Five Guys U.S. Nutrition & Allergen Guide, Sept 2026 (burgers totaled from its parts) | 66 |
 | Bojangles | Bojangles Menu Nutrition PDF, Feb 2025 (bojangles.com/menu/nutrition) | 144 |
+| Mellow Mushroom | Mellow Mushroom Nutrition & Allergens sheet, Nov 2026 (pizza per slice by size, toppings, wings, subs, salads) | 324 |
 | Taco Mac | Taco Mac Allergy & Nutrition guide PDF, April 2026 | 562 |
 
 The data lives in `restaurants.json` and loads the first time someone searches. `scripts/build-restaurants.py` rebuilds it from fresh downloads. Menus change, so refresh it every few months.
