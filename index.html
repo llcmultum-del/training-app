@@ -422,7 +422,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const APP_VERSION='20261230.225950';
+const APP_VERSION='20261230.232318';
 /* ---------- exercise catalog ----------
  n name · m default weight mode (side | total | plates | bw) · u rep unit · ps reps are per side
  st starting point from the current plan {w in default-mode units, r reps} · r strength ratio within its family
@@ -846,9 +846,9 @@ function sessKcal(se){if(!se)return null;if(se.act)return se.act.kcal||null;let 
  const f=Math.min(1,actCal().f),base=actBase('lift','easy',min).k,hk=hrKcal(se.hr,min);let k=base;
  if(hk!=null)k=Math.max(base,Math.min(hk,actBase('lift','hard',min).k*1.2));return Math.max(0,Math.floor(k*f/5)*5)||null}
 /* Heart-rate estimate (Keytel 2005), net of resting burn, cut 30% because lifting raises heart rate more than it raises burn. */
-function hrKcal(hr,min){hr=+hr;if(!(hr>=80&&hr<=200)||!min)return null;const P=prof(),lb=+P.lb||lastBW(),age=+P.age,h=(+P.ft||0)*12+(+P.inch||0);if(!(lb>=70&&lb<=600&&age>=13&&age<=100&&h>=48&&h<=96))return null;
+function hrKcal(hr,min,keep=0.7){hr=+hr;if(!(hr>=80&&hr<=200)||!min)return null;const P=prof(),lb=+P.lb||lastBW(),age=+P.age,h=(+P.ft||0)*12+(+P.inch||0);if(!(lb>=70&&lb<=600&&age>=13&&age<=100&&h>=48&&h<=96))return null;
  const kg=lb/2.20462,m=(-55.0969+0.6309*hr+0.1988*kg+0.2017*age)/4.184,w=(-20.4022+0.4472*hr-0.1263*kg+0.074*age)/4.184,g=P.sex==='f'?w:m,rest=(10*kg+6.25*h*2.54-5*age+(P.sex==='f'?-161:5))/1440;
- return Math.max(0,(g-rest)*0.7*min)}
+ return Math.max(0,(g-rest)*keep*min)}
 const hrReady=()=>hrKcal(120,60)!=null;
 function stats(se){let sets=0,vol=0;const g={};se.items.forEach(it=>{if(!X[it.ex])return;const ds=doneSets(it);if(!ds.length)return;sets+=ds.length;const k=groupOf(it.ex);g[k]=(g[k]||0)+ds.length;ds.forEach(x=>{if(x.w!=null&&x.r)vol+=x.w*x.r})});return{sets,vol,g,min:durMin(se)}}
 function pct(a,b){if(!b||a==null)return null;return(a-b)/b*100}
@@ -1052,9 +1052,11 @@ function actBase(type,eff,min){const P=prof(),lb=+P.lb||lastBW(),age=+P.age,h=(+
 function actCal(skip){const L=sessList().filter(x=>x.act&&x.id!==skip&&x.act.src!=='est'&&x.act.kcal>0).slice(0,5);
  const r=L.map(x=>{const b=actBase(x.act.type,x.act.eff,x.act.min).k;return b>0?Math.max(.5,Math.min(2,x.act.kcal/b)):1});const n=r.length,avg=n?r.reduce((a,b)=>a+b,0)/n:1;
  return{n,f:Math.max(.6,Math.min(1.6,1+(avg-1)*n/5))}}
-function actEst(type,eff,min,skip){const B=actBase(type,eff,+min||0),C=actCal(skip);return Object.assign({est:Math.floor(B.k*C.f/5)*5},B,C)}
-function actEstHTML(F){const E=actEst(F.type,F.eff,F.min,F.id),w=+F.kcal>0;
- return `<div class="row" style="align-items:baseline"><b style="font-size:17px">${w?'Using your watch: '+Math.round(+F.kcal):'≈ '+E.est} cal</b><span class="sp"></span>${w?`<small class="note">estimate ≈ ${E.est}</small>`:''}</div>
+function actEst(type,eff,min,skip,hr){const B=actBase(type,eff,+min||0),C=actCal(skip),hk=hrKcal(hr,+min||0,type==='lift'||type==='yoga'?0.7:0.85);let est=B.k*C.f,useHr=false;
+ if(hk!=null){est=Math.max(B.k*Math.min(1,C.f),Math.min(hk,actBase(type,'hard',+min||0).k*1.3));useHr=true}
+ return Object.assign({est:Math.floor(est/5)*5,useHr},B,C)}
+function actEstHTML(F){const E=actEst(F.type,F.eff,F.min,F.id,F.hr),w=+F.kcal>0;
+ return `<div class="row" style="align-items:baseline"><b style="font-size:17px">${w?'Using your watch: '+Math.round(+F.kcal):'≈ '+E.est} cal</b><span class="sp"></span>${w?`<small class="note">estimate ≈ ${E.est}</small>`:E.useHr?'<small class="note">uses your heart rate</small>':''}</div>
  <p class="note" style="margin:4px 0 0">${esc(actType(F.type)[1])} · ${+F.min||0} min · ${(EFF.find(e=>e[0]===F.eff)||EFF[1])[1].toLowerCase()}${E.lb?' · '+Math.round(E.lb)+' lb':''}. Counts only calories above what you'd burn sitting still, so it runs on the low side. ${E.full?'Uses your height, weight, age and sex.':'<a href="#tdee">Add your height, weight and age</a> for a closer estimate.'}</p>
  <p class="note" style="margin:4px 0 0">${E.n>=5?`Tuned to your watch: your last 5 readings run ${Math.round(Math.abs(E.f-1)*100)}% ${E.f>=1?'above':'below'} the typical burn.`:E.n?`Tuning to your watch: ${E.n} of 5 readings so far.`:'Have a watch? Enter its number on your next 5 workouts and the estimate tunes itself to you.'}</p>`}
 let actSel=null,actDate=null,actForm=null;
@@ -1064,7 +1066,7 @@ const actsOn=d=>sessList().filter(s=>s.act&&s.date===d);
 function actCard(s){const A=s.act;return `<div class="hcard"><div class="row"><h4>${esc(fd(s.date))} · ${esc(actTitle(s))}</h4><span class="sp"></span><button class="btn ghost sm" data-act="hopen" data-id="${esc(s.id)}">Edit</button></div>
  <div class="meta"><span class="pill pl" style="padding:2px 8px">Activity</span><span><b>${A.min}</b> min</span><span>${(EFF.find(e=>e[0]===A.eff)||EFF[1])[1]}</span><span><b>${A.src==='est'||!A.kcal?'≈'+(A.kcal||actEst(A.type,A.eff,A.min,s.id).est):A.kcal}</b> cal${A.src==='watch'||A.kcal&&!A.src?' (watch)':''}</span></div>${s.notes?`<p class="note" style="margin:0">${esc(s.notes)}</p>`:''}</div>`}
 function renderActivity(){const ex=actSel&&SESS[actSel]&&SESS[actSel].act?SESS[actSel]:null;
- if(!actForm||actForm.id!==(ex?ex.id:null))actForm=ex?{id:ex.id,type:ex.act.type,name:ex.act.name||'',date:ex.date,min:ex.act.min,eff:ex.act.eff,kcal:ex.act.src==='est'?'':ex.act.kcal||'',notes:ex.notes||''}:{id:null,type:'otf',name:'',date:actDate||today(),min:50,eff:'hard',kcal:'',notes:''};
+ if(!actForm||actForm.id!==(ex?ex.id:null))actForm=ex?{id:ex.id,type:ex.act.type,name:ex.act.name||'',date:ex.date,min:ex.act.min,eff:ex.act.eff,kcal:ex.act.src==='est'?'':ex.act.kcal||'',hr:ex.act.hr||'',notes:ex.notes||''}:{id:null,type:'otf',name:'',date:actDate||today(),min:50,eff:'hard',kcal:'',hr:'',notes:''};
  const F=actForm;
  $('app').innerHTML=`<section class="hero"><a class="back" href="#today">‹ Workout</a><h2>${ex?'Edit activity':'Log an activity'}</h2><p class="note" style="margin:0;font-size:15px">Counts as a workout for your streak, weekly goal and history.</p></section>
  <h5 class="sh">What did you do?</h5><div class="spk">${ACTS_T.map(([id,t])=>`<button data-ac="type" data-v="${id}" aria-pressed="${F.type===id}">${F.type===id?'✓ ':''}${t}</button>`).join('')}</div>
@@ -1073,21 +1075,22 @@ function renderActivity(){const ex=actSel&&SESS[actSel]&&SESS[actSel].act?SESS[a
   <div class="grid2"><label class="fld">Date<input id="ac-date" type="date" value="${F.date}" max="${today()}" required></label><label class="fld">Minutes<input id="ac-min" inputmode="numeric" value="${F.min}" required></label></div>
   <h5 class="sh" style="margin-top:4px">How hard?</h5><div class="seg" role="group" aria-label="Effort">${EFF.map(([v,t])=>`<button type="button" data-ac="eff" data-v="${v}" aria-pressed="${F.eff===v}">${t}</button>`).join('')}</div>
   <h5 class="sh" style="margin-top:4px">Calories burned</h5><div class="panel" id="ac-est" style="margin:0">${actEstHTML(F)}</div>
-  <label class="fld">Watch calories <span style="font-weight:400">(optional)</span><input id="ac-kcal" inputmode="numeric" value="${F.kcal}" placeholder="Leave blank to use the estimate"></label>
+  <div class="grid2"><label class="fld">Average heart rate <span style="font-weight:400">(optional)</span><input id="ac-hr" type="number" inputmode="numeric" min="80" max="200" value="${F.hr}" placeholder="e.g. 140"></label><label class="fld">Watch calories <span style="font-weight:400">(optional)</span><input id="ac-kcal" inputmode="numeric" value="${F.kcal}" placeholder="Use estimate"></label></div>
+  <p class="note" style="margin:-4px 2px 0">Watch calories win if you have them. Otherwise heart rate makes the estimate fit how hard you actually went.</p>
   <label class="fld">Notes<textarea id="ac-notes" rows="2" placeholder="Splat points, how it felt…">${esc(F.notes)}</textarea></label>
   <button class="btn acc big" type="submit">${ex?'Save':'Log it'}</button>
   ${ex?'<button class="btn ghost" type="button" data-ac="del" style="color:var(--bad)">Delete</button>':''}
   <p class="note" id="ac-msg" style="margin:0;text-align:center"></p></form>`}
-function actRead(){const F=actForm;F.name=$('ac-name').value.trim();F.date=$('ac-date').value||today();F.min=$('ac-min').value;F.kcal=$('ac-kcal').value;F.notes=$('ac-notes').value}
+function actRead(){const F=actForm;F.name=$('ac-name').value.trim();F.date=$('ac-date').value||today();F.min=$('ac-min').value;F.kcal=$('ac-kcal').value;F.hr=$('ac-hr').value;F.notes=$('ac-notes').value}
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-ac]');if(!t||view!=='activity')return;const a=t.dataset.ac;actRead();
  if(a==='type'){const T=actType(t.dataset.v);if(!actForm.id&&actForm.type!==T[0]){actForm.min=T[2];actForm.eff=T[3]}actForm.type=T[0];renderActivity();return}
  if(a==='eff'){actForm.eff=t.dataset.v;renderActivity();return}
  if(a==='del'){const id=actForm.id;ask('Delete this activity?',()=>{delete SESS[id];clearTimeout(timers['sessions/'+id]);delete timers['sessions/'+id];delete queued['sessions/'+id];chain=chain.then(()=>store.del('sessions',id)).catch(()=>{});actForm=null;actSel=null;location.hash='#history'});return}});
-document.addEventListener('input',ev=>{if(view!=='activity'||!actForm||!['ac-min','ac-kcal'].includes(ev.target.id))return;actRead();$('ac-est').innerHTML=actEstHTML(actForm)});
+document.addEventListener('input',ev=>{if(view!=='activity'||!actForm||!['ac-min','ac-kcal','ac-hr'].includes(ev.target.id))return;actRead();$('ac-est').innerHTML=actEstHTML(actForm)});
 document.addEventListener('submit',ev=>{if(ev.target.id!=='act-f')return;ev.preventDefault();actRead();const F=actForm,min=Math.round(+F.min);
  if(!(min>0&&min<=1440)){$('ac-msg').textContent='Enter the minutes, like 50.';return}if(F.date>today()){$('ac-msg').textContent="That date hasn't happened yet.";return}
  const old=F.id&&SESS[F.id],id=old?old.id:F.date+'_act'+Date.now().toString(36),start=old&&old.date===F.date?old.started:pd(F.date).getTime()+12*3600e3,w=weekIdx(F.date);
- const s={id,date:F.date,day:'act',w,wk:((w%4)+4)%4,items:[],warm:[],notes:F.notes.slice(0,500),ts:Date.now(),started:start,ended:start+min*60000,act:(()=>{const wk=Math.max(0,Math.round(+F.kcal))||0;return{type:F.type,name:F.name.slice(0,60),min,eff:F.eff,kcal:wk||actEst(F.type,F.eff,min,F.id).est,src:wk?'watch':'est'}})()};
+ const s={id,date:F.date,day:'act',w,wk:((w%4)+4)%4,items:[],warm:[],notes:F.notes.slice(0,500),ts:Date.now(),started:start,ended:start+min*60000,act:(()=>{const wk=Math.max(0,Math.round(+F.kcal))||0;const hr=Math.round(+F.hr),o={type:F.type,name:F.name.slice(0,60),min,eff:F.eff,kcal:wk||actEst(F.type,F.eff,min,F.id,hr).est,src:wk?'watch':'est'};if(hr>=80&&hr<=200)o.hr=hr;return o})()};
  SESS[id]=s;save('sessions',s,0);actForm=null;actSel=null;
  $('app').innerHTML=`<section class="hero" style="text-align:center;gap:10px;padding-top:40px"><div style="font-size:44px">✓</div><h2>${esc(actTitle(s))} logged</h2><p class="note" style="margin:0;font-size:15px">${min} min on ${esc(fd(s.date))}. It counts toward your streak and weekly goal.</p>
   <a class="btn acc big" href="#home" style="display:flex;justify-content:center;text-decoration:none;margin-top:10px">Done</a></section>`;scrollTo(0,0)});
