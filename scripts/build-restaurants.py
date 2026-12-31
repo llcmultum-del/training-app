@@ -214,5 +214,42 @@ if os.path.exists(P):
         if nm in mseen:continue
         mseen.add(nm);add('Mellow Mushroom',nm,lab,None,None,g('k'),g('p'),g('c'),g('f'),g('fi'),g('su'),g('na'),c)
     print('MM',len(out)-b)
+# --- Paris Banh Mi (Doraville, GA): NO published nutrition. Menu items from parisbanhmidoraville.com; values are
+#     ESTIMATES from typical recipes and portions (USDA ingredient values). [name, serving, k, p, c, f, fi, su, na, cat]
+PBM=[
+ ["Grilled Pork Banh Mi (estimate)","1 sandwich, baguette",540,26,57,23,3,11,1150,"sub"],
+ ["Beef Banh Mi (estimate)","1 sandwich, baguette",525,28,56,22,3,10,1100,"sub"],
+ ["Special Combo Banh Mi, cold cuts & pate (estimate)","1 sandwich, baguette",580,22,53,31,3,7,1500,"sub"],
+ ["Lemongrass Chicken Banh Mi (estimate)","1 sandwich, baguette",515,28,55,20,3,9,1050,"sub"],
+ ["BBQ Pork Banh Mi (estimate)","1 sandwich, baguette",545,25,59,23,3,13,1200,"sub"],
+ ["Meatball Banh Mi (estimate)","1 sandwich, baguette",565,22,62,26,4,12,1250,"sub"],
+ ["Fried Egg Banh Mi (estimate)","1 sandwich, baguette",515,20,51,26,3,7,900,"sub"],
+ ["Tofu Banh Mi (estimate)","1 sandwich, baguette",535,20,56,26,4,8,950,"sub"],
+ ["Beef Pho (estimate)","1 regular bowl",450,30,60,10,2,6,1800,"entrees"],
+ ["Chicken Pho (estimate)","1 regular bowl",420,30,58,7,2,5,1700,"entrees"],
+ ["Special Pho, Pho Dac Biet: steak, brisket, tendon, tripe & meatballs (estimate)","1 regular bowl",560,40,60,17,2,6,2000,"entrees"],
+ ["Meatball Pho, Pho Bo Vien (estimate)","1 regular bowl",520,30,62,16,2,6,2100,"entrees"],
+ ["Steak & Meatball Pho, Pho Tai Bo Vien (estimate)","1 regular bowl",540,36,61,15,2,6,2000,"entrees"],
+ ["Bun Bo Hue, spicy beef noodle soup (estimate)","1 regular bowl",550,32,62,18,3,6,2100,"entrees"],
+ ["Broken Rice, grilled pork chop (estimate)","1 plate",725,38,96,20,2,14,1500,"entrees"],
+ ["Broken Rice, pork chop, shredded pork & egg meatloaf (estimate)","1 plate",985,55,100,38,2,15,2000,"entrees"],
+ ["Broken Rice, lemongrass chicken (estimate)","1 plate",680,38,92,17,2,12,1400,"entrees"],
+ ["Banh Tam Bi, rice noodles with shredded pork & coconut cream (estimate)","1 plate",650,22,90,22,3,10,1100,"entrees"],
+ ["Savory Vietnamese Omelet with bread (estimate)","1 plate",520,22,45,28,2,5,950,"entrees"],
+ ["Stir-Fried Macaroni with Beef (estimate)","1 plate",650,30,75,24,3,8,1400,"entrees"],
+ ["Special Bun Roll (rough estimate)","1 roll",400,15,50,15,2,8,700,"entrees"],
+ ["Butter Croissant (estimate)","1 croissant",270,5,31,14,1,6,300,"treats"],
+ ["Classic Milk Tea with Boba (estimate)","1 regular (about 16 oz)",350,2,70,7,0,45,90,"drink"],
+ ["Milk Tea with Cheese Foam (estimate)","1 regular (about 16 oz)",320,4,40,16,0,36,200,"drink"],
+ ["Matcha Milk Tea with Boba (estimate)","1 regular (about 16 oz)",380,5,74,8,1,46,100,"drink"],
+ ["Coconut Milk Tea with Boba (estimate)","1 regular (about 16 oz)",420,2,72,14,1,48,90,"drink"],
+ ["Thai Tea with Boba (estimate)","1 regular (about 16 oz)",400,3,78,9,0,52,110,"drink"],
+ ["Paris by Night, signature boba drink (rough estimate)","1 regular (about 16 oz)",460,4,80,15,0,50,180,"drink"],
+ ["Fruit Tea (estimate)","1 regular (about 24 oz)",220,0,55,0,0,48,20,"drink"],
+ ["Vietnamese Iced Coffee with condensed milk (estimate)","1 cup",180,3,30,5,0,30,60,"coffee"],
+ ["Add Tapioca Boba (estimate)","1 drink's worth",140,0,35,0,0,14,10,"ingredient"],
+]
+for nm,l,k,p,c,f,fi,su,na,cat in PBM:add('Paris Banh Mi',nm,l,None,None,k,p,c,f,fi,su,na,cat)
+print('PBM',len(PBM))
 json.dump(out,open(os.path.join(D,'restaurants.json'),'w'),separators=(',',':'),ensure_ascii=False)
 print('total',len(out))
